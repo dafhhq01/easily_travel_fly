@@ -17,6 +17,8 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            // Misahin admin dan pembeli
+            $table->enum('role', ['admin', 'buyer'])->default('buyer');
             $table->rememberToken();
             $table->timestamps();
         });
