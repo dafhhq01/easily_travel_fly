@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\FlightController;
 use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\BookingController;
 
 // --- ROUTE FRONTEND (PEMBELI) ---
 // Halaman Utama / Landing Page (Menggantikan closure welcome bawaan)
@@ -38,6 +39,14 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     // Tempat kodingan CRUD Master Data & Katalog kamu nanti...
 
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/checkout', [BookingController::class, 'checkoutForm'])->name('checkout.form');
+    
+    // ROUTE BARU FASE 3:
+    Route::post('/checkout/store', [BookingController::class, 'store'])->name('checkout.store');
+    Route::get('/checkout/review/{id}', [BookingController::class, 'reviewOrder'])->name('checkout.review');
 });
 
 require __DIR__ . '/auth.php';

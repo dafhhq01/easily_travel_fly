@@ -13,6 +13,16 @@ return new class extends Migration
     {
         Schema::create('passengers', function (Blueprint $table) {
             $table->id();
+            // Setiap penumpang wajib terikat ke 1 ID booking
+            $table->foreignId('booking_id')->constrained('bookings')->onDelete('cascade');
+            
+            $table->enum('type', ['adult', 'child', 'infant'])->default('adult');
+            $table->string('full_name');
+            $table->enum('id_type', ['ktp', 'passport'])->default('ktp');
+            $table->string('id_number'); // Nomor KTP atau nomor Paspor
+            $table->date('dob'); // Date of Birth (Tanggal Lahir)
+            $table->string('nationality')->default('Indonesia');
+            $table->string('phone_emergency')->nullable();
             $table->timestamps();
         });
     }
