@@ -9,6 +9,9 @@ use Illuminate\Support\Str;
 use Carbon\Carbon;
 use App\Models\Booking;
 use App\Models\Passenger;
+use Illuminate\Support\Facades\Auth;
+use Midtrans\Config;
+use Midtrans\Snap;
 
 class BookingController extends Controller
 {
@@ -50,7 +53,7 @@ class BookingController extends Controller
 
             // Buat record utama di tabel bookings
             $booking = Booking::create([
-                'user_id'          => auth()->id(),
+                'user_id'          => Auth::id(),
                 'booking_code'     => $bookingCode,
                 'trip_type'        => 'one_way', // Default sesuai form saat ini
                 'flight_id'        => $flight->id,
@@ -119,13 +122,67 @@ class BookingController extends Controller
     /**
      * Menampilkan halaman review order sebelum pembayaran Midtrans
      */
-    public function reviewOrder($id)
+    public function reviewOrder(int $id)
     {
         // Ambil data booking, pastikan hanya bisa dibuka oleh pemilik booking tersebut (Secure System)
         $booking = Booking::with(['flight.airline', 'flight.departureAirport', 'flight.arrivalAirport', 'passengers'])
-            ->where('user_id', auth()->id())
+            ->where('user_id', Auth::id())
             ->findOrFail($id);
 
         return view('frontend.review', compact('booking'));
+    }
+
+
+
+    /**
+     * Menghasilkan Snap Token dari Midtrans untuk Pembayaran
+     */
+    public function getSnapToken($id)
+    {
+        // 1. Ambil data booking beserta user-nya
+        $booking = Booking::with(['user'])->where('user_id', auth()->id())->findOrFail($id);
+
+        // 2. Jika booking sudah punya token, langsung kembalikan tanpa request ulang ke Midtrans
+        if ($booking->midtrans_snap_token) {
+            return response()->json(['token' => $booking->midtrans_snap_token]);
+        }
+
+        // 3. Konfigurasi SDK Midtrans menggunakan data dari .env
+        Config::$serverKey = env('MIDTRANS_SERVER_KEY');
+        Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
+        Config::$isSanitized = env('MIDTRANS_IS_SANITIZED', true);
+        Config::$is3ds = env('MIDTRANS_IS_3DS', true);
+
+        // 4. Susun Payload Transaksi sesuai dokumentasi Midtrans
+        $params = [
+            'transaction_details' => [
+                'order_id' => $booking->booking_code, // Gunakan kode unik booking jastipmu
+                'gross_amount' => (int) $booking->total_price,
+            ],
+            'customer_details' => [
+                'first_name' => $booking->user->name,
+                'email' => $booking->user->email,
+            ],
+            'expiry' => [
+                'start_time' => date("Y-m-d H:i:s O"),
+                'unit' => 'minutes',
+                'duration' => 30 // Batas waktu bayar sesuai countdown blueprint Anda
+            ]
+        ];
+
+        try {
+            // 5. Minta token ke API Midtrans Snap
+            $snapToken = Snap::getSnapToken($params);
+
+            // 6. Simpan token dan order_id ke database agar tidak berubah-ubah
+            $booking->update([
+                'midtrans_snap_token' => $snapToken,
+                'midtrans_order_id' => $booking->booking_code
+            ]);
+
+            return response()->json(['token' => $snapToken]);
+        } catch (\Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     }
 }

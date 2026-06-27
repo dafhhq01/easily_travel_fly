@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\FlightController;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\MidtransWebhookController;
 
 // --- ROUTE FRONTEND (PEMBELI) ---
 // Halaman Utama / Landing Page (Menggantikan closure welcome bawaan)
@@ -47,6 +48,12 @@ Route::middleware('auth')->group(function () {
     // ROUTE BARU FASE 3:
     Route::post('/checkout/store', [BookingController::class, 'store'])->name('checkout.store');
     Route::get('/checkout/review/{id}', [BookingController::class, 'reviewOrder'])->name('checkout.review');
+
+    // Route penjemput token Midtrans Snap
+    Route::get('/checkout/payment/token/{id}', [BookingController::class, 'getSnapToken'])->name('checkout.payment.token');
 });
+
+// Jalur Webhook Publik untuk Midtrans Notification
+Route::post('/midtrans/webhook', [MidtransWebhookController::class, 'handleNotification']);
 
 require __DIR__ . '/auth.php';
