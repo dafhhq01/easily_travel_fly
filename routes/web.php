@@ -7,6 +7,7 @@ use App\Http\Controllers\FlightController;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\MidtransWebhookController;
+use App\Models\Booking; // <-- 1. PASTIKAN MODEL INI SUDAH DI-IMPORT
 
 // --- ROUTE FRONTEND (PEMBELI) ---
 // Halaman Utama / Landing Page (Menggantikan closure welcome bawaan)
@@ -18,13 +19,21 @@ Route::get('/search', [FlightController::class, 'search'])->name('flights.search
 // Halaman Detail Penerbangan & Pilihan Add-on
 Route::get('/flight/{id}', [FlightController::class, 'show'])->name('flights.show');
 
+// --- INTEGRASI ROUTE DASHBOARD (BUYER vs ADMIN) ---
 Route::get('/dashboard', function () {
-    // Menggunakan Facade Auth::user()
+    // Jika yang login adalah admin, lempar ke dashboard admin
     if (Auth::check() && Auth::user()->role === 'admin') {
         return redirect()->route('admin.dashboard');
     }
 
-    return view('dashboard');
+    // 2. IMPLEMENTASI DI SINI: Jika dia pembeli (buyer), ambil riwayat booking-nya
+    $bookings = Booking::with(['flight.airline', 'flight.departureAirport', 'flight.arrivalAirport'])
+        ->where('user_id', Auth::id()) // Menggunakan Facade Auth::id() agar clean
+        ->latest()
+        ->get();
+
+    // Lempar data bookings ke view dashboard milik pembeli
+    return view('dashboard', compact('bookings'));
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
@@ -34,12 +43,19 @@ Route::middleware('auth')->group(function () {
 });
 
 // Route yang hanya bisa diakses oleh user yang sudah login DAN rolenya admin
+// --- ROUTE ADMIN DASHBOARD ---
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
-
+    // Tampilan list pesanan & statistik
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-
-    // Tempat kodingan CRUD Master Data & Katalog kamu nanti...
-
+    
+    // Tampilan detail manifest data penumpang jastip
+    Route::get('/order/{id}', [DashboardController::class, 'show'])->name('order.show');
+    
+    // Proses update status pesanan
+    Route::post('/order/{id}/update', [DashboardController::class, 'updateStatus'])->name('order.update');
+    
+    Route::post('/order/{id}/upload-ticket', [DashboardController::class, 'uploadTicket'])->name('order.upload-ticket');
+    // Tempat kodingan CRUD Master Data kamu nanti...
 });
 
 Route::middleware('auth')->group(function () {

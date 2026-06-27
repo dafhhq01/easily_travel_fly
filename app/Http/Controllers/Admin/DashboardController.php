@@ -3,25 +3,131 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
+use App\Models\OrderStatusLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class DashboardController extends Controller
 {
+    /**
+     * Menampilkan semua daftar pesanan masuk di Dashboard Admin
+     */
     public function index()
     {
-        // Kita return HTML + Tailwind langsung di controller untuk testing sementara
-        return '
-        <div style="font-family: sans-serif; padding: 40px; text-align: center;">
-            <h1 style="color: #1e293b; margin-bottom: 10px;">Selamat Datang di Dashboard Admin Easily Travel, Daf!</h1>
-            <p style="color: #64748b; margin-bottom: 30px;">Route, Middleware, dan Seeder kamu sudah aman 100%.</p>
-            
-            <form method="POST" action="' . route('logout') . '">
-                ' . csrf_field() . '
-                <button type="submit" style="background-color: #ef4444; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
-                    Logout dari Admin
-                </button>
-            </form>
-        </div>
-        ';
+        // Ambil semua data booking beserta relasinya, urutkan dari yang terbaru
+        $bookings = Booking::with(['user', 'flight.airline', 'flight.departureAirport', 'flight.arrivalAirport'])
+            ->latest()
+            ->get();
+
+        // Hitung ringkasan statistik untuk dashboard
+        $stats = [
+            'total_orders'    => $bookings->count(),
+            'total_revenue'   => $bookings->where('order_status', 'Paid')->sum('total_price') + $bookings->where('order_status', 'Completed')->sum('total_price'),
+            'pending_orders'  => $bookings->where('order_status', 'Pending Payment')->count(),
+            'paid_orders'     => $bookings->where('order_status', 'Paid')->count(),
+        ];
+
+        return view('admin.dashboard', compact('bookings', 'stats'));
+    }
+
+    /**
+     * Menampilkan detail manifest penumpang untuk di-copy paste admin
+     */
+    public function show($id)
+    {
+        $booking = Booking::with(['user', 'flight.airline', 'flight.departureAirport', 'flight.arrivalAirport', 'passengers'])
+            ->findOrFail($id);
+
+        return view('admin.order-detail', compact('booking'));
+    }
+
+    /**
+     * Memperbarui status pesanan secara manual oleh admin
+     */
+    public function updateStatus(Request $request, $id)
+    {
+        $request->validate([
+            'order_status' => 'required|string',
+            'admin_notes'  => 'nullable|string'
+        ]);
+
+        $booking = Booking::findOrFail($id);
+        $oldStatus = $booking->order_status;
+
+        DB::beginTransaction();
+        try {
+            // JIKA ADMIN MENGUBAH KE PAID, MAKA STATUS PEMBAYARAN JUGA HARUS IKUT SUCCESS/PAID
+            $paymentStatus = $booking->payment_status;
+            if ($request->order_status === 'Paid' || $request->order_status === 'Completed' || $request->order_status === 'Ticket Uploaded') {
+                $paymentStatus = 'Success';
+            } elseif ($request->order_status === 'Cancelled') {
+                $paymentStatus = 'Failed/Expired';
+            }
+
+            // Update kedua kolom status di database secara bersamaan
+            $booking->update([
+                'payment_status' => $paymentStatus,
+                'order_status'   => $request->order_status,
+                'admin_notes'    => $request->admin_notes,
+            ]);
+
+            // Catat perubahan ke tabel order_status_logs (Audit Trail)[cite: 1]
+            OrderStatusLog::create([
+                'booking_id'  => $booking->id,
+                'from_status' => $oldStatus,
+                'to_status'   => $request->order_status,
+                'changed_by'  => auth()->id(),
+                'note'        => $request->admin_notes ?? 'Status manual update by Admin',
+            ]);
+
+            DB::commit();
+            return redirect()->route('admin.dashboard')->with('success', 'Status pesanan berhasil diperbarui!');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->withErrors('Gagal memperbarui status: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Memproses upload file PDF E-Tiket dari Maskapai
+     */
+    public function uploadTicket(Request $request, $id)
+    {
+        $request->validate([
+            'ticket_file' => 'required|mimes:pdf|max:10000',
+        ]);
+
+        $booking = Booking::findOrFail($id);
+        $oldStatus = $booking->order_status; // Amankan status sebelum di-update
+
+        if ($request->file('ticket_file')) {
+            if ($booking->ticket_file_path) {
+                Storage::disk('public')->delete($booking->ticket_file_path);
+            }
+
+            $filePath = $request->file('ticket_file')->store('etickets', 'public');
+
+            // SEKARANG SINKRON: Paksa kedua kolom status lunas & terupload naik bersamaan
+            $booking->update([
+                'ticket_file_path' => $filePath,
+                'payment_status'   => 'Success', // <--- TAMBAHKAN INI AGAR SINKRON
+                'order_status'     => 'Ticket Uploaded'
+            ]);
+
+            // 2. Baru catat riwayatnya ke tabel log
+            OrderStatusLog::create([
+                'booking_id'  => $booking->id,
+                'from_status' => $oldStatus,
+                'to_status'   => 'Ticket Uploaded',
+                'changed_by'  => auth()->id(),
+                'note'        => 'E-Ticket PDF has been successfully uploaded by Admin.',
+            ]);
+
+            return back()->with('success', 'E-Tiket PDF berhasil di-upload dan status otomatis diperbarui!');
+        }
+
+        return back()->withErrors('Gagal mengupload file.');
     }
 }

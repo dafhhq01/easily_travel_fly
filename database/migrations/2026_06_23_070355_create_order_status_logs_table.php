@@ -13,6 +13,12 @@ return new class extends Migration
     {
         Schema::create('order_status_logs', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('booking_id')->constrained('bookings')->onDelete('cascade');
+            $table->string('from_status');
+            $table->string('to_status');
+            // ID Admin yang mengubah statusnya
+            $table->foreignId('changed_by')->constrained('users')->onDelete('cascade');
+            $table->text('note')->nullable();
             $table->timestamps();
         });
     }
