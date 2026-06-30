@@ -8,125 +8,478 @@
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+            /* Slate 50 solid clean */
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 20px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* State transisi navbar memutih padat saat di-scroll */
+        .nav-scrolled {
+            background: rgba(255, 255, 255, 0.98) !important;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
+        }
+
+        /* FIX LOGO & TEXT: Paksa span di dalam logo ikut menjadi gelap */
+        .nav-scrolled .nav-text,
+        .nav-scrolled .nav-text span {
+            color: #0f172a !important;
+            /* slate-900 */
+        }
+
+        /* FIX ICON LOGO */
+        .nav-scrolled .nav-icon {
+            color: #ef4444 !important;
+            /* red-500 */
+        }
+
+        /* FIX TOMBOL UBAH PENCARIAN */
+        .nav-scrolled .nav-search-btn {
+            background: #f1f5f9 !important;
+            /* slate-100 */
+            border-color: #e2e8f0 !important;
+            /* slate-200 */
+            color: #334155 !important;
+            /* slate-700 */
+        }
+
+        .nav-scrolled .nav-search-btn:hover {
+            background: #0f172a !important;
+            color: #ffffff !important;
+            border-color: #0f172a !important;
+        }
+
+        /* FIX TOMBOL MASUK */
+        .nav-scrolled .btn-masuk {
+            background: #f1f5f9 !important;
+            border-color: #e2e8f0 !important;
+            color: #334155 !important;
+        }
+
+        .nav-scrolled .btn-masuk:hover {
+            background: #0f172a !important;
+            color: #ffffff !important;
+            border-color: #0f172a !important;
+        }
+
+        /* FIX TOMBOL DASHBOARD (AUTH STATE) */
+        .nav-scrolled .btn-dashboard {
+            background: #f1f5f9 !important;
+            border-color: #e2e8f0 !important;
+            color: #334155 !important;
+        }
+
+        .nav-scrolled .btn-dashboard:hover {
+            background: #0f172a !important;
+            color: #ffffff !important;
+            border-color: #0f172a !important;
         }
     </style>
 </head>
 
-<body class="bg-[#FBFBFD] text-[#1D1D1F] antialiased">
+<body class="text-slate-900 antialiased min-h-screen flex flex-col relative">
 
-    <nav class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-[#E8E8ED]">
-        <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-            <a href="{{ route('home') }}" class="text-xl font-bold tracking-tight text-[#1D1D1F]">
-                Easily<span class="text-blue-600">Travel.</span>
+    <div class="absolute top-0 left-0 w-full h-60 z-0 overflow-hidden">
+        <img src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1800&q=80"
+            alt="Flight Banner" class="w-full h-full object-cover object-center select-none pointer-events-none">
+
+        <div class="absolute inset-0 bg-gradient-to-b from-black/50 via-slate-950/20 to-transparent"></div>
+    </div>
+
+    <nav id="navbar"
+        class="w-full fixed top-0 left-0 z-50 h-14 md:h-16 bg-transparent border-b border-transparent transition-all duration-300 flex items-center">
+        <div class="w-full max-w-7xl mx-auto px-4 md:px-12 flex items-center justify-between">
+
+            <a href="{{ route('home') }}"
+                class="text-base md:text-xl font-extrabold tracking-tight text-white flex items-center gap-1.5 md:gap-2 transition-colors duration-300 nav-text">
+                <i data-lucide="plane-takeoff"
+                    class="w-4 h-4 md:w-5 md:h-5 text-red-500 transition-colors duration-300 nav-icon"></i>
+                <span>Easily Travel Fly</span>
             </a>
-            <div class="text-sm font-medium text-[#515154]">
-                <a href="{{ route('home') }}" class="hover:text-blue-600 transition">← Ubah Pencarian</a>
+
+            <div class="flex items-center gap-2 md:gap-3 text-xs md:text-sm font-semibold">
+
+                <a href="{{ route('home') }}"
+                    class="inline-flex items-center gap-1.5 bg-white/10 text-white border border-white/20 px-3 py-1.5 md:px-4 md:py-2 rounded-full backdrop-blur-md hover:bg-white hover:text-black hover:border-white transition-all duration-300 shadow-xs nav-search-btn">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-red-500"></i>
+                    <span class="hidden sm:inline">Ubah Pencarian</span>
+                </a>
+
+                @auth
+                    <a href="{{ route('dashboard') }}"
+                        class="btn-dashboard bg-white/30 text-white border border-white/40 px-4 py-2 md:px-5 md:py-2.5 rounded-full backdrop-blur-md hover:bg-white hover:text-black transition-all duration-300 flex items-center gap-1.5 shadow-xs">
+                        <i data-lucide="layout-dashboard" class="w-3.5 h-3.5 md:w-4 md:h-4"></i> Dashboard
+                    </a>
+                @else
+                    <a href="{{ route('login') }}"
+                        class="btn-masuk hidden md:block bg-white/20 text-white border border-white/30 px-5 py-2 rounded-full backdrop-blur-md hover:bg-white hover:text-slate-950 hover:border-white transition-all duration-300 shadow-xs">
+                        Masuk
+                    </a>
+
+                    <a href="{{ route('register') }}"
+                        class="bg-white text-slate-950 px-4 py-2 text-[11px] md:text-sm md:px-6 md:py-2 rounded-full shadow-md hover:text-white hover:bg-red-600 transition-all duration-300 flex items-center gap-1 md:gap-1.5">
+                        <span>Daftar</span>
+                        <i data-lucide="arrow-right" class="w-3 h-3 md:w-3.5 md:h-3.5"></i>
+                    </a>
+                @endauth
             </div>
         </div>
     </nav>
 
-    <header class="bg-white border-b border-[#E8E8ED] py-6 px-6">
-        <div class="max-w-4xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="relative z-10 flex-grow flex flex-col pt-16 md:pt-20 px-4 md:px-6 max-w-5xl w-full mx-auto mb-16 gap-6">
+
+        <header
+            class="bg-white border border-slate-200 rounded-2xl p-5 md:p-6 shadow-md mt-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-                <div class="flex items-center gap-2 text-sm font-medium text-[#86868B]">
-                    <span>{{ $departureAirport->city_name }} ({{ $departureAirport->iata_code }})</span>
-                    <span>→</span>
-                    <span>{{ $arrivalAirport->city_name }} ({{ $arrivalAirport->iata_code }})</span>
+                <div class="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                    <span class="flex items-center gap-1.5 text-slate-600"><i data-lucide="map-pin"
+                            class="w-3.5 h-3.5 text-red-500"></i> {{ $departureAirport->city_name }}
+                        ({{ $departureAirport->iata_code }})</span>
+                    <i data-lucide="move-right" class="w-4 h-4 text-slate-300"></i>
+                    <span class="flex items-center gap-1.5 text-slate-600"><i data-lucide="navigation"
+                            class="w-3.5 h-3.5 text-red-500"></i> {{ $arrivalAirport->city_name }}
+                        ({{ $arrivalAirport->iata_code }})</span>
                 </div>
-                <h1 class="text-xl font-bold tracking-tight mt-1">
+                <h1 class="text-xl md:text-2xl font-extrabold tracking-tight mt-1.5 text-slate-950">
                     {{ \Carbon\Carbon::parse($departureDate)->translatedFormat('l, d F Y') }}
                 </h1>
             </div>
-            <div class="flex items-center gap-3 text-xs font-semibold text-[#515154]">
-                <span class="bg-[#F5F5F7] px-3 py-1.5 rounded-full">{{ $totalPassengers }} Penumpang</span>
+            <div class="flex flex-wrap items-center gap-2 text-[10px] md:text-xs font-bold">
                 <span
-                    class="bg-blue-50 text-blue-600 px-3 py-1.5 rounded-full uppercase">{{ str_replace('_', ' ', $tripType) }}</span>
+                    class="bg-slate-50 border border-slate-200 text-slate-600 px-3.5 py-1.5 rounded-full flex items-center gap-1.5">
+                    <i data-lucide="users" class="w-3.5 h-3.5 text-slate-400"></i> {{ $totalPassengers }} Penumpang
+                </span>
+                <span
+                    class="bg-red-500 text-white px-4 py-2 rounded-full uppercase tracking-wider shadow-xs shadow-red-500/10">
+                    {{ str_replace('_', ' ', $tripType) }}
+                </span>
             </div>
-        </div>
-    </header>
+        </header>
 
-    <main class="max-w-4xl mx-auto px-6 py-12">
+        <main class="flex flex-col gap-6">
 
-        @if($flights->isEmpty())
-            <div class="text-center py-16 bg-white rounded-3xl border border-[#E8E8ED] px-6">
-                <div class="w-16 h-16 bg-[#F5F5F7] rounded-full flex items-center justify-between mx-auto mb-4 text-xl">✈️
+            <!-- WIDGET 1: HORIZONTAL REAL-TIME DATE PICKER SLIDER (BIOSKOP STYLE) -->
+            <section class="w-full bg-white border border-slate-100 rounded-2xl p-4 md:p-5 shadow-xs">
+                <div class="flex items-center gap-2 mb-3.5 pb-2 border-b border-slate-50">
+                    <i data-lucide="calendar-days" class="w-4 h-4 text-red-500"></i>
+                    <h2 class="text-xs font-extrabold text-slate-900 tracking-tight uppercase">Pilih Tanggal
+                        Keberangkatan</h2>
                 </div>
-                <h3 class="text-lg font-semibold text-[#1D1D1F]">Tidak Ada Jadwal Penerbangan</h3>
-                <p class="text-sm text-[#86868B] max-w-sm mx-auto mt-2 font-light">
-                    Maaf, katalog manual untuk rute dan tanggal ini belum di-input oleh admin. Hubungi tim CS kami jika
-                    butuh bantuan jastip instan.
-                </p>
-                <a href="{{ route('home') }}"
-                    class="inline-block bg-blue-600 text-white text-xs font-medium px-6 py-2.5 rounded-full mt-6 hover:bg-blue-700 transition">
-                    Kembali ke Beranda
-                </a>
-            </div>
-        @else
-            <div class="flex flex-col gap-4">
-                @foreach($flights as $flight)
+
+                <!-- Slider Horisontal Link Tanggal Dinamis -->
+                <div class="relative group">
                     <div
-                        class="bg-white border border-[#E8E8ED] hover:border-blue-400 rounded-3xl p-6 transition duration-300 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
-
-                        <div class="flex items-center gap-4 min-w-[200px]">
-                            <div
-                                class="w-12 h-12 bg-[#F5F5F7] rounded-2xl flex items-center justify-center text-xs font-bold text-gray-400">
-                                LOGO
-                            </div>
-                            <div>
-                                <h4 class="font-semibold text-sm">{{ $flight->airline->name }}</h4>
-                                <p class="text-xs text-[#86868B] mt-0.5">{{ $flight->flight_number ?? 'GA-123' }} •
-                                    {{ $flight->class ?? 'Ekonomi' }}</p>
-                            </div>
-                        </div>
-
-                        <div class="flex items-center gap-6 flex-1 justify-center md:justify-start">
-                            <div class="text-center md:text-left">
-                                <span
-                                    class="block font-bold text-base">{{ \Carbon\Carbon::parse($flight->departure_time)->format('H:i') }}</span>
-                                <span class="text-xs text-[#86868B] uppercase">{{ $departureAirport->iata_code }}</span>
-                            </div>
-
-                            <div class="flex flex-col items-center flex-1 max-w-[120px]">
-                                <span class="text-[10px] text-[#86868B] font-medium tracking-wide">Direct</span>
-                                <div class="w-full h-[1px] bg-[#E8E8ED] my-1 relative">
-                                    <div
-                                        class="w-1.5 h-1.5 bg-blue-600 rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-                                    </div>
-                                </div>
-                                <span class="text-[10px] text-[#86868B]">Estimasi 1j 30m</span>
-                            </div>
-
-                            <div class="text-center md:text-right">
-                                <span
-                                    class="block font-bold text-base">{{ \Carbon\Carbon::parse($flight->arrival_time)->format('H:i') }}</span>
-                                <span class="text-xs text-[#86868B] uppercase">{{ $arrivalAirport->iata_code }}</span>
-                            </div>
-                        </div>
-
-                        <div
-                            class="flex items-center md:flex-col justify-between md:justify-center md:items-end gap-2 border-t md:border-t-0 border-[#F5F5F7] pt-4 md:pt-0">
-                            <div>
-                                <span class="text-xs text-[#86868B] block text-left md:text-right">Harga per orang</span>
-                                <span class="text-lg font-bold text-blue-600">IDR
-                                    {{ number_format($flight->price, 0, ',', '.') }}</span>
-                            </div>
-                            <a href="{{ route('flights.show', $flight->id) }}?total_passengers={{ $totalPassengers }}"
-                                class="bg-[#1D1D1F] text-white text-xs font-semibold px-5 py-2.5 rounded-full hover:bg-black transition">
-                                Pilih Tiket
-                            </a>
-                        </div>
-
+                        class="flex md:hidden items-center justify-between text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-2 px-1 animate-pulse">
+                        <span class="flex items-center gap-1">
+                            <i data-lucide="arrow-left-right" class="w-3 h-3 text-red-500"></i> Geser untuk tanggal lain
+                        </span>
                     </div>
-                @endforeach
-            </div>
-        @endif
 
-    </main>
+                    <div
+                        class="flex items-center gap-2.5 overflow-x-auto pb-2 scrollbar-none snap-x md:grid md:grid-cols-7 md:gap-3">
+                        @foreach($dateTabs as $tab)
+                                            <a href="?departure_airport_id={{ request('departure_airport_id') }}&arrival_airport_id={{ request('arrival_airport_id') }}&departure_date={{ request('departure_date') }}&date={{ $tab['date_string'] }}&total_passengers={{ $totalPassengers }}&trip_type={{ $tripType }}"
+                                                class="flex flex-col items-center justify-center 
+                                   /* Di mobile: lebar fix agar memicu scroll & efek mengintip. Di desktop: otomatis penuh */
+                                   min-w-[72px] sm:min-w-[85px] md:min-w-0 w-full 
+                                   py-3 rounded-xl border transition-all duration-150 snap-start active:scale-95 cursor-pointer
+                                   {{ $tab['is_active']
+                            ? 'bg-slate-950 text-white border-slate-950 font-bold shadow-xs'
+                            : 'bg-slate-50 border-slate-200/60 text-slate-600 hover:bg-white hover:border-slate-900' }}">
+                                                <span
+                                                    class="text-[9px] uppercase tracking-wider opacity-70 font-bold">{{ $tab['day_name'] }}</span>
+                                                <span class="text-base font-extrabold tracking-tight mt-0.5">{{ $tab['day_number'] }}</span>
+                                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            </section>
 
+            <!-- WIDGET 2: DAFTAR HASIL PENCARIAN UTAMA RUTE AKTIF -->
+            @if($flights->isEmpty())
+                <div class="text-center py-16 bg-white border border-slate-100 rounded-2xl px-6 shadow-xs">
+                    <div
+                        class="w-12 h-12 bg-red-50 rounded-xl border border-red-100/60 flex items-center justify-center mx-auto mb-4 text-red-500">
+                        <i data-lucide="plane" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 tracking-tight">Tidak Ada Jadwal Penerbangan</h3>
+                    <p class="text-xs text-slate-400 max-w-sm mx-auto mt-1 font-medium leading-relaxed">
+                        Maaf, katalog jastip armada untuk tanggal ini belum tersedia. Silakan pilih tanggal lain di slider
+                        atas atau cek rekomendasi katalog di bawah.
+                    </p>
+                    <a href="{{ route('home') }}"
+                        class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold px-5 py-2.5 rounded-xl mt-5 transition active:scale-95 cursor-pointer">
+                        <i data-lucide="home" class="w-3.5 h-3.5"></i>
+                        <span>Kembali ke Beranda</span>
+                    </a>
+                </div>
+            @else
+                <div class="flex flex-col gap-4">
+                    @foreach($flights as $flight)
+                        <div
+                            class="bg-white border border-slate-100 hover:border-red-500/40 rounded-2xl p-5 md:p-6 transition-all duration-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6 group">
+
+                            <div class="flex items-center gap-4 min-w-[220px]">
+                                <div
+                                    class="w-12 h-12 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-center text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                                    LOGO
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-base text-slate-900 group-hover:text-red-500 transition-colors">
+                                        {{ $flight->airline->name }}
+                                    </h4>
+                                    <p class="text-xs text-slate-400 font-medium mt-0.5 flex items-center gap-1.5">
+                                        <span>{{ $flight->flight_number }}</span>
+                                        <span class="w-1 h-1 rounded-full bg-slate-200"></span>
+                                        <span
+                                            class="text-red-500 font-bold bg-red-50 px-1.5 py-0.5 rounded text-[10px]">{{ $flight->class }}</span>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-4 md:gap-8 flex-1 justify-between md:justify-start px-2">
+                                <div class="text-left">
+                                    <span
+                                        class="block font-bold text-lg text-slate-950 font-mono tracking-tight">{{ \Carbon\Carbon::parse($flight->departure_time)->format('H:i') }}</span>
+                                    <span
+                                        class="text-xs text-slate-400 font-bold uppercase tracking-wider">{{ $departureAirport->iata_code }}</span>
+                                </div>
+
+                                <div class="flex flex-col items-center flex-1 max-w-[140px]">
+                                    <span class="text-[9px] text-slate-400 font-bold tracking-widest uppercase">Langsung</span>
+                                    <div class="w-full h-[2px] bg-slate-100 my-1.5 relative">
+                                        <div
+                                            class="w-2 h-2 bg-red-500 border-2 border-white rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 shadow-xs">
+                                        </div>
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 font-medium">1j 30m</span>
+                                </div>
+
+                                <div class="text-right">
+                                    <span
+                                        class="block font-bold text-lg text-slate-950 font-mono tracking-tight">{{ \Carbon\Carbon::parse($flight->arrival_time)->format('H:i') }}</span>
+                                    <span
+                                        class="text-xs text-slate-400 font-bold uppercase tracking-wider">{{ $arrivalAirport->iata_code }}</span>
+                                </div>
+                            </div>
+
+                            <div
+                                class="flex items-center md:flex-col justify-between md:justify-center md:items-end gap-3 border-t md:border-t-0 border-slate-100 pt-4 md:pt-0">
+                                <div class="md:text-right">
+                                    <span class="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">Harga per
+                                        orang</span>
+                                    <span class="text-lg font-extrabold text-slate-950 font-mono tracking-tight">IDR
+                                        {{ number_format($flight->price, 0, ',', '.') }}</span>
+                                </div>
+                                <a href="{{ route('flights.show', $flight->id) }}?total_passengers={{ $totalPassengers }}"
+                                    class="bg-white hover:bg-slate-950 border border-slate-200 hover:border-slate-950 text-slate-800 hover:text-white text-xs font-bold px-5 py-2 rounded-xl transition-all duration-200 shadow-xs flex items-center gap-1 active:scale-95 cursor-pointer">
+                                    <span>Pilih Tiket</span>
+                                    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                                </a>
+                            </div>
+
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
+            <!-- WIDGET 3: KATALOG REAL-TIME DATABASE ALTERNATIF -->
+            <section class="w-full bg-white border border-slate-100 rounded-2xl p-5 md:p-6 shadow-xs">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-50">
+                    <div>
+                        <h2 class="text-xs font-extrabold text-slate-900 tracking-tight flex items-center gap-2 uppercase">
+                            <i data-lucide="compass" class="w-4 h-4 text-red-500"></i> Eksplor Rute Maskapai Aktif Lainnya
+                        </h2>
+                        <p class="text-[11px] text-slate-400 font-medium mt-0.5">Rekomendasi penerbangan aktif dari pangkalan kota lain terdaftar nyata di sistem database.</p>
+                    </div>
+                    <span class="text-[9px] font-bold text-slate-400 bg-slate-50 border border-slate-100 px-2.5 py-1 rounded-full uppercase tracking-wider self-start sm:self-auto">
+                        {{ count($catalogFlights) }} Rute Terjadwal
+                    </span>
+                </div>
+
+                <div class="flex flex-col gap-3.5">
+                    @forelse($catalogFlights as $cFlight)
+                        <div class="bg-slate-50/60 border border-slate-200/50 hover:border-red-500/40 rounded-xl p-4 md:p-5 transition-all duration-200 flex flex-col md:flex-row md:items-center justify-between gap-4 group hover:bg-white hover:shadow-xs">
+                            
+                            <div class="flex items-center gap-3.5 min-w-[200px]">
+                                <div class="w-10 h-10 bg-white border border-slate-200 rounded-lg flex items-center justify-center text-[9px] font-bold text-slate-400 uppercase tracking-wider">
+                                    LOGO
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-sm text-slate-900 group-hover:text-red-500 transition-colors">
+                                        {{ $cFlight->airline->name }}
+                                    </h4>
+                                    <p class="text-[11px] text-slate-400 font-medium mt-0.5 flex items-center gap-1.5">
+                                        <span class="font-mono tracking-wider">{{ $cFlight->airline->iata_code ?? 'GA' }}-{{ $cFlight->id }}</span>
+                                        <span class="w-1 h-1 rounded-full bg-slate-300"></span>
+                                        <span class="text-red-500 font-bold bg-red-50 px-1.5 py-0.5 rounded text-[9px] uppercase">{{ $cFlight->class }}</span>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between md:justify-start gap-4 md:gap-10 flex-grow px-1">
+                                <div class="text-left">
+                                    <span class="block font-extrabold text-sm md:text-base text-slate-950 font-mono tracking-tight">
+                                        {{ \Carbon\Carbon::parse($cFlight->departure_time)->format('H:i') }}
+                                    </span>
+                                    <span class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">
+                                        {{ $cFlight->departureAirport->city_name }} ({{ $cFlight->departureAirport->iata_code }})
+                                    </span>
+                                </div>
+
+                                <div class="flex flex-col items-center flex-grow max-w-[100px] md:max-w-[120px]">
+                                    <span class="text-[8px] text-slate-400 font-bold tracking-widest uppercase">Langsung</span>
+                                    <div class="w-full h-[1.5px] bg-slate-200/80 my-1 relative">
+                                        <div class="w-1.5 h-1.5 bg-slate-400 border border-white rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"></div>
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 font-semibold tracking-wide">
+                                        {{ \Carbon\Carbon::parse($cFlight->departure_time)->translatedFormat('d M') }}
+                                    </span>
+                                </div>
+
+                                <div class="text-right">
+                                    <span class="block font-extrabold text-sm md:text-base text-slate-950 font-mono tracking-tight">
+                                        {{ \Carbon\Carbon::parse($cFlight->arrival_time)->format('H:i') }}
+                                    </span>
+                                    <span class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">
+                                        {{ $cFlight->arrivalAirport->city_name }} ({{ $cFlight->arrivalAirport->iata_code }})
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between md:justify-end gap-4 border-t md:border-t-0 border-slate-200/50 pt-3 md:pt-0">
+                                <div class="md:text-right">
+                                    <span class="text-[9px] font-bold text-slate-400 block uppercase tracking-wider">Mulai Dari</span>
+                                    <span class="text-sm md:text-base font-extrabold text-slate-950 font-mono tracking-tight">
+                                        IDR {{ number_format($cFlight->price, 0, ',', '.') }}
+                                    </span>
+                                </div>
+                                <a href="?departure_airport_id={{ $cFlight->departure_airport_id }}&arrival_airport_id={{ $cFlight->arrival_airport_id }}&departure_date={{ \Carbon\Carbon::parse($cFlight->departure_time)->format('Y-m-d') }}&total_passengers=1&trip_type=one_way"
+                                    class="bg-white hover:bg-slate-950 border border-slate-200 hover:border-slate-950 text-slate-800 hover:text-white text-xs font-bold px-4 py-2 rounded-xl transition-all duration-200 shadow-2xs flex items-center gap-0.5 active:scale-95 cursor-pointer">
+                                    <span>Lihat</span>
+                                    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                                </a>
+                            </div>
+
+                        </div>
+                    @empty
+                        <div class="text-center py-10 bg-slate-50 border border-dashed border-slate-200 rounded-xl text-slate-400 text-xs font-semibold">
+                            Belum ada rute alternatif terdaftar di sistem.
+                        </div>
+                    @endforelse
+                </div>
+            </section>
+
+            <!-- WIDGET 4: VALUE PROPOSITIONS CORNER -->
+            <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex items-start gap-4">
+                    <div
+                        class="w-9 h-9 bg-red-50 text-red-500 border border-red-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Proteksi Penuh Jastip
+                        </h3>
+                        <p class="text-[11px] text-slate-400 leading-relaxed font-medium mt-1">Asuransi kompensasi penuh
+                            jika terjadi kendala rute dari maskapai resmi.</p>
+                    </div>
+                </div>
+
+                <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex items-start gap-4">
+                    <div
+                        class="w-9 h-9 bg-slate-50 text-slate-700 border border-slate-200 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="luggage" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Upgrade Kuota Bagasi
+                        </h3>
+                        <p class="text-[11px] text-slate-400 leading-relaxed font-medium mt-1">Bebas tambah kuota
+                            kapasitas bagasi muatan terdaftar hingga 20kg langsung.</p>
+                    </div>
+                </div>
+
+                <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex items-start gap-4">
+                    <div
+                        class="w-9 h-9 bg-slate-50 text-slate-700 border border-slate-200 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="zap" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Validasi Realtime
+                        </h3>
+                        <p class="text-[11px] text-slate-400 leading-relaxed font-medium mt-1">E-Ticket resmi langsung
+                            diproses sinkron otomatis setelah pembayaran selesai.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- WIDGET 5: FAQ ACCORDION SUMMARY BLOCK -->
+            <section class="w-full bg-white border border-slate-100 rounded-2xl p-5 shadow-xs">
+                <div class="mb-4 pb-2 border-b border-slate-50">
+                    <h2 class="text-xs font-extrabold text-slate-900 tracking-tight flex items-center gap-2 uppercase">
+                        <i data-lucide="help-circle" class="w-4 h-4 text-slate-400"></i> Pertanyaan Umum (FAQ) Pembelian
+                        Tiket
+                    </h2>
+                </div>
+
+                <div class="flex flex-col gap-3 font-medium text-xs text-slate-500">
+                    <div class="p-3.5 bg-slate-50 border border-slate-100/30 rounded-xl flex flex-col gap-1">
+                        <span class="font-extrabold text-slate-950 text-xs">Bagaimana cara kerja pembelian tiket jastip
+                            di Easily Travel?</span>
+                        <p class="text-[11px] text-slate-400 leading-relaxed mt-0.5">Sistem kami akan mencarikan jadwal
+                            maskapai penerbangan terbaik, mengamankan data manifes KTP/Paspor Anda, dan menerbitkan
+                            e-ticket PDF resmi.</p>
+                    </div>
+                    <div class="p-3.5 bg-slate-50 border border-slate-100/30 rounded-xl flex flex-col gap-1">
+                        <span class="font-extrabold text-slate-950 text-xs">Apakah metode pembayaran aman dan
+                            diverifikasi otomatis?</span>
+                        <p class="text-[11px] text-slate-400 leading-relaxed mt-0.5">Ya, kami terintegrasi resmi dengan
+                            Payment Gateway Midtrans Sandbox. Anda bisa membayar aman menggunakan Virtual Account atau
+                            QRIS dengan verifikasi otomatis secara realtime.</p>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // LOGIKA TRANSISI DETEKSI SCROLL WINDOW
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 40) {
+                navbar.classList.add('nav-scrolled');
+            } else {
+                navbar.classList.remove('nav-scrolled');
+            }
+        });
+    </script>
 </body>
 
 </html>

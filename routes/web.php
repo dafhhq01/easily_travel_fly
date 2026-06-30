@@ -1,13 +1,22 @@
 <?php
 
+// --- IMPORT CONTROLLER ---
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\FlightController;
 use Illuminate\Support\Facades\Auth;
+use Carbon\Carbon;
+use App\Models\Booking;
+
+// Frontend Controllers
+use App\Http\Controllers\FlightController; // Tetap untuk frontend
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\MidtransWebhookController;
-use App\Models\Booking; // <-- 1. PASTIKAN MODEL INI SUDAH DI-IMPORT
+
+// Admin Controllers (Gunakan 'as' untuk membedakan Flight Controller Admin)
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\AirlineController;
+use App\Http\Controllers\Admin\AirportController;
+use App\Http\Controllers\Admin\FlightController as AdminFlightController; // <-- KUNCI FIX-NYA DI SINI!
 
 // --- ROUTE FRONTEND (PEMBELI) ---
 // Halaman Utama / Landing Page (Menggantikan closure welcome bawaan)
@@ -56,6 +65,25 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     
     Route::post('/order/{id}/upload-ticket', [DashboardController::class, 'uploadTicket'])->name('order.upload-ticket');
     // Tempat kodingan CRUD Master Data kamu nanti...
+
+    // ROUTE BARU FASE 6: CRUD AIRLINES
+    Route::get('/airlines', [AirlineController::class, 'index'])->name('airlines.index');
+    Route::post('/airlines/store', [AirlineController::class, 'store'])->name('airlines.store');
+    Route::delete('/airlines/{id}', [AirlineController::class, 'destroy'])->name('airlines.destroy');
+
+    // ROUTE BARU FASE 6: CRUD AIRPORTS
+    Route::get('/airports', [AirportController::class, 'index'])->name('airports.index');
+    Route::post('/airports/store', [AirportController::class, 'store'])->name('airports.store');
+    Route::delete('/airports/{id}', [AirportController::class, 'destroy'])->name('airports.destroy');
+
+    // ROUTE FASE 6: CRUD FLIGHTS (UBAH MENJADI AdminFlightController)
+    Route::get('/flights', [AdminFlightController::class, 'index'])->name('flights.index');
+    Route::post('/flights/store', [AdminFlightController::class, 'store'])->name('flights.store');
+    Route::delete('/flights/{id}', [AdminFlightController::class, 'destroy'])->name('flights.destroy');
+
+    // ROUTE FASE 6 TAMBAHAN: EDIT & UPDATE TIKET
+    Route::get('/flights/{id}/edit', [AdminFlightController::class, 'edit'])->name('flights.edit');
+    Route::put('/flights/{id}', [AdminFlightController::class, 'update'])->name('flights.update');
 });
 
 Route::middleware('auth')->group(function () {

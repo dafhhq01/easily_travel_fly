@@ -8,172 +8,350 @@
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 20px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* State transisi navbar memutih padat saat di-scroll */
+        .nav-scrolled {
+            background: rgba(255, 255, 255, 0.98) !important;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
+        }
+
+        .nav-scrolled .nav-text,
+        .nav-scrolled .nav-text span {
+            color: #0f172a !important;
+        }
+
+        .nav-scrolled .nav-icon {
+            color: #ef4444 !important;
+        }
+
+        .nav-scrolled .nav-search-btn {
+            background: #f1f5f9 !important;
+            border-color: #e2e8f0 !important;
+            color: #334155 !important;
+        }
+
+        .nav-scrolled .nav-search-btn:hover {
+            background: #0f172a !important;
+            color: #ffffff !important;
+            border-color: #0f172a !important;
+        }
+
+        .nav-scrolled .btn-masuk {
+            background: #f1f5f9 !important;
+            border-color: #e2e8f0 !important;
+            color: #334155 !important;
+        }
+
+        .nav-scrolled .btn-masuk:hover {
+            background: #0f172a !important;
+            color: #ffffff !important;
+            border-color: #0f172a !important;
+        }
+
+        .nav-scrolled .btn-dashboard {
+            background: #f1f5f9 !important;
+            border-color: #e2e8f0 !important;
+            color: #334155 !important;
+        }
+
+        .nav-scrolled .btn-dashboard:hover {
+            background: #0f172a !important;
+            color: #ffffff !important;
+            border-color: #0f172a !important;
         }
     </style>
 </head>
 
-<body class="bg-[#FBFBFD] text-[#1D1D1F] antialiased">
+<body class="text-slate-900 antialiased relative bg-[#f8fafc]">
 
-    <nav class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-[#E8E8ED]">
-        <div class="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
-            <a href="{{ route('home') }}" class="text-xl font-bold tracking-tight text-[#1D1D1F]">
-                Easily<span class="text-blue-600">Travel.</span>
-            </a>
-            <div class="text-sm font-medium text-[#515154]">
-                <a href="javascript:history.back()" class="hover:text-blue-600 transition">← Kembali ke Hasil
-                    Pencarian</a>
-            </div>
-        </div>
-    </nav>
+    <div class="absolute top-0 left-0 w-full h-60 z-0 overflow-hidden">
+        <img src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1800&q=80"
+            alt="Flight Banner" class="w-full h-full object-cover object-center select-none pointer-events-none">
+        <div class="absolute inset-0 bg-gradient-to-b from-black/50 via-slate-950/20 to-transparent"></div>
+    </div>
 
-    <main class="max-w-5xl mx-auto px-6 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+    <x-navbar />
 
-        <div class="md:col-span-2 flex flex-col gap-6">
+    <div class="relative z-10 max-w-7xl w-full mx-auto pt-20 md:pt-24 px-4 sm:px-6 lg:px-8 pb-12">
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start w-full">
 
-            <div class="bg-white border border-[#E8E8ED] rounded-3xl p-6 shadow-xs">
-                <h2 class="text-lg font-bold tracking-tight mb-4">Rincian Penerbangan</h2>
+            <div class="lg:col-span-2 flex flex-col gap-6">
 
-                <div class="flex items-center gap-3 mb-6 bg-[#F5F5F7] p-3 rounded-xl">
-                    <div class="px-2.5 py-1 bg-blue-600 text-white rounded-md text-[10px] font-bold">
-                        {{ $flight->flight_number }}
+                <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
+                    <div class="flex items-center gap-2 mb-5 pb-3 border-b border-slate-100">
+                        <i data-lucide="info" class="w-4 h-4 text-red-500"></i>
+                        <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">Rincian Penerbangan</h2>
                     </div>
-                    <span class="text-sm font-semibold">{{ $flight->airline->name }}</span>
-                    <span class="text-xs text-[#86868B]">•</span>
-                    <span class="text-xs text-[#86868B]">{{ $flight->class }}</span>
+
+                    <div class="flex items-center gap-3 mb-6 bg-slate-50 border border-slate-100/50 p-4 rounded-xl">
+                        <span
+                            class="bg-red-50 border border-red-100 text-red-500 font-extrabold font-mono text-[10px] px-2.5 py-1 rounded-md tracking-wider">{{ $flight->flight_number }}</span>
+                        <span class="text-sm font-bold text-slate-900">{{ $flight->airline->name }}</span>
+                        <span class="text-slate-300 text-xs">•</span>
+                        <span
+                            class="bg-slate-200/60 border border-slate-200/40 text-slate-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">{{ $flight->class }}</span>
+                    </div>
+
+                    <div class="relative pl-6 border-l-2 border-dashed border-slate-200 ml-3 flex flex-col gap-8">
+                        <div class="relative">
+                            <div
+                                class="w-3.5 h-3.5 bg-white border-4 border-red-500 rounded-full absolute -left-[32px] top-0.5 shadow-xs">
+                            </div>
+                            <span
+                                class="block font-extrabold text-slate-900 text-base tracking-tight">{{ \Carbon\Carbon::parse($flight->departure_time)->format('H:i') }}</span>
+                            <span
+                                class="block text-xs font-bold text-slate-400 mt-0.5">{{ $flight->departureAirport->city_name }}
+                                ({{ $flight->departureAirport->iata_code }})</span>
+                            <span
+                                class="block text-[11px] font-medium text-slate-400 mt-0.5">{{ $flight->departureAirport->airport_name }}</span>
+                        </div>
+
+                        <div class="relative">
+                            <div
+                                class="w-3.5 h-3.5 bg-white border-4 border-slate-400 rounded-full absolute -left-[32px] top-0.5 shadow-xs">
+                            </div>
+                            <span
+                                class="block font-extrabold text-slate-900 text-base tracking-tight">{{ \Carbon\Carbon::parse($flight->arrival_time)->format('H:i') }}</span>
+                            <span
+                                class="block text-xs font-bold text-slate-400 mt-0.5">{{ $flight->arrivalAirport->city_name }}
+                                ({{ $flight->arrivalAirport->iata_code }})</span>
+                            <span
+                                class="block text-[11px] font-medium text-slate-400 mt-0.5">{{ $flight->arrivalAirport->airport_name }}</span>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="relative pl-6 border-l-2 border-gray-200 ml-3 flex flex-col gap-8">
-                    <div class="relative">
-                        <div class="w-3 h-3 bg-blue-600 rounded-full absolute -left-[31px] top-1"></div>
-                        <span
-                            class="block font-bold text-sm">{{ \Carbon\Carbon::parse($flight->departure_time)->format('H:i') }}</span>
-                        <span class="text-xs text-[#515154] font-medium">{{ $flight->departureAirport->airport_name }}
-                            ({{ $flight->departureAirport->iata_code }})</span>
+                <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
+                    <div class="flex items-center gap-2 mb-2 pb-1">
+                        <i data-lucide="package-plus" class="w-4 h-4 text-slate-400"></i>
+                        <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">Opsi Tambahan (Add-ons)</h2>
                     </div>
-                    <div class="relative">
-                        <div class="w-3 h-3 bg-gray-400 rounded-full absolute -left-[31px] top-1"></div>
-                        <span
-                            class="block font-bold text-sm">{{ \Carbon\Carbon::parse($flight->arrival_time)->format('H:i') }}</span>
-                        <span class="text-xs text-[#515154] font-medium">{{ $flight->arrivalAirport->airport_name }}
-                            ({{ $flight->arrivalAirport->iata_code }})</span>
-                    </div>
-                </div>
-            </div>
+                    <p class="text-xs text-slate-400 mb-5 pl-6">Tingkatkan proteksi dan kuota bagasi jaminan aman
+                        perjalanan jastip kamu.</p>
 
-            <div class="bg-white border border-[#E8E8ED] rounded-3xl p-6 shadow-xs">
-                <h2 class="text-lg font-bold tracking-tight mb-2">Opsi Tambahan (Add-ons)</h2>
-                <p class="text-xs text-[#86868B] mb-6">Tingkatkan kenyamanan proteksi perjalanan jastip jaminan aman
-                    kamu.</p>
+                    <div class="flex flex-col gap-4">
+                        <label
+                            class="flex items-start justify-between p-4 bg-slate-50/50 border border-slate-200/60 rounded-xl cursor-pointer hover:bg-white hover:border-slate-900 focus-within:border-slate-900 transition group/item">
+                            <div class="flex gap-3">
+                                <input type="checkbox" id="insurance_checkbox" value="50000"
+                                    class="mt-0.5 w-4 h-4 text-red-500 border-slate-300 rounded focus:ring-red-500 focus:ring-offset-0 cursor-pointer"
+                                    onchange="calculateTotal()">
+                                <div class="flex flex-col gap-0.5">
+                                    <span
+                                        class="block font-bold text-xs text-slate-900 group-hover/item:text-red-500 transition">Full
+                                        Travel Insurance Protection</span>
+                                    <span
+                                        class="block text-[11px] text-slate-400 leading-relaxed font-medium">Kompensasi
+                                        penuh untuk penundaan di atas 2 jam, bagasi hilang, atau pembatalan
+                                        sepihak.</span>
+                                </div>
+                            </div>
+                            <span
+                                class="text-xs font-extrabold text-red-500 whitespace-nowrap bg-red-50 border border-red-100/50 px-2 py-0.5 rounded-md ml-4">+
+                                IDR 50.000</span>
+                        </label>
 
-                <div class="flex flex-col gap-4">
-                    <label
-                        class="flex items-start justify-between p-4 bg-[#FBFBFD] border border-[#E8E8ED] rounded-2xl cursor-pointer hover:border-blue-500 transition">
-                        <div class="flex gap-3">
-                            <input type="checkbox" id="insurance_checkbox" value="50000"
-                                class="mt-1 w-4 h-4 text-blue-600 border-[#C2C2C7] rounded focus:ring-blue-500"
-                                onchange="calculateTotal()">
+                        <div
+                            class="p-4 bg-slate-50/50 border border-slate-200/60 rounded-xl flex flex-col gap-3 relative custom-dropdown">
                             <div>
-                                <span class="block font-semibold text-sm">Full Travel Insurance Protection</span>
-                                <span class="block text-xs text-[#86868B] mt-0.5 font-light">Kompensasi penuh untuk
-                                    delay di atas 2 jam, bagasi hilang, atau pembatalan sepihak.</span>
+                                <span class="block font-bold text-xs text-slate-900">Upgrade Kapasitas Bagasi</span>
+                                <span class="block text-[11px] text-slate-400 mt-0.5 leading-relaxed font-medium">Kabin
+                                    standar gratis maksimal 7kg. Tambah kuota bagasi terdaftar di bawah ini:</span>
+                            </div>
+
+                            <input type="hidden" id="baggage_select_value" value="0">
+
+                            <div onclick="toggleBaggageDropdown(this)"
+                                class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold cursor-pointer flex items-center justify-between hover:border-slate-300 focus-within:border-slate-900 transition">
+                                <span id="baggage_dropdown_label" class="text-slate-700 font-semibold">Tanpa Tambahan
+                                    Bagasi (0 kg) — IDR 0</span>
+                                <i data-lucide="chevron-down"
+                                    class="w-4 h-4 text-slate-400 arrow-icon transition-transform duration-300"></i>
+                            </div>
+
+                            <div id="baggage_dropdown_menu"
+                                class="dropdown-menu absolute left-4 right-4 top-[102%] bg-white border border-slate-200/80 rounded-xl p-1.5 shadow-xl opacity-0 scale-95 pointer-events-none transition-all duration-200 z-50">
+                                <div onclick="selectBaggageOption(0, 'Tanpa Tambahan Bagasi (0 kg) — IDR 0')"
+                                    class="px-3.5 py-2.5 text-xs font-semibold text-slate-700 rounded-lg hover:bg-slate-50 hover:text-slate-950 cursor-pointer transition">
+                                    Tanpa Tambahan Bagasi (0 kg) — IDR 0
+                                </div>
+                                <div onclick="selectBaggageOption(120000, 'Extra Bagasi 5 kg — + IDR 120.000')"
+                                    class="px-3.5 py-2.5 text-xs font-semibold text-slate-700 rounded-lg hover:bg-slate-50 hover:text-slate-950 cursor-pointer transition">
+                                    Extra Bagasi 5 kg — + IDR 120.000
+                                </div>
+                                <div onclick="selectBaggageOption(220000, 'Extra Bagasi 10 kg — + IDR 220.000')"
+                                    class="px-3.5 py-2.5 text-xs font-semibold text-slate-700 rounded-lg hover:bg-slate-50 hover:text-slate-950 cursor-pointer transition">
+                                    Extra Bagasi 10 kg — + IDR 220.000
+                                </div>
+                                <div onclick="selectBaggageOption(400000, 'Extra Bagasi 20 kg — + IDR 400.000')"
+                                    class="px-3.5 py-2.5 text-xs font-semibold text-slate-700 rounded-lg hover:bg-slate-50 hover:text-slate-950 cursor-pointer transition">
+                                    Extra Bagasi 20 kg — + IDR 400.000
+                                </div>
                             </div>
                         </div>
-                        <span class="text-xs font-bold text-blue-600 whitespace-nowrap">+ IDR 50.000</span>
-                    </label>
 
-                    <div class="p-4 bg-[#FBFBFD] border border-[#E8E8ED] rounded-2xl">
-                        <span class="block font-semibold text-sm mb-1">Upgrade Kapasitas Bagasi</span>
-                        <span class="block text-xs text-[#86868B] mb-3 font-light">Bawaan standar kabin 7kg. Tambah
-                            kuota bagasi terdaftar di bawah ini:</span>
-
-                        <select id="baggage_select"
-                            class="w-full bg-white border border-[#E8E8ED] rounded-xl px-3 py-2 text-xs outline-none focus:border-blue-600"
-                            onchange="calculateTotal()">
-                            <option value="0">Tanpa Tambahan Bagasi (0 kg) — IDR 0</option>
-                            <option value="120000">Extra Bagasi 5 kg — + IDR 120.000</option>
-                            <option value="220000">Extra Bagasi 10 kg — + IDR 220.000</option>
-                            <option value="400000">Extra Bagasi 20 kg — + IDR 400.000</option>
-                        </select>
                     </div>
                 </div>
             </div>
 
-        </div>
+            <div class="lg:sticky lg:top-24">
+                <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
+                    <div class="flex items-center gap-2 mb-5 pb-3 border-b border-slate-100">
+                        <i data-lucide="receipt" class="w-4 h-4 text-slate-400"></i>
+                        <h3 class="text-sm font-extrabold text-slate-900 tracking-tight">Ringkasan Harga</h3>
+                    </div>
 
-        <div>
-            <div class="bg-white border border-[#E8E8ED] rounded-3xl p-6 shadow-xs sticky top-24">
-                <h3 class="text-sm font-bold text-[#86868B] uppercase tracking-wider mb-4">Ringkasan Harga</h3>
+                    <div
+                        class="flex flex-col gap-3 text-xs border-b border-slate-100 pb-4 mb-4 font-semibold text-slate-500">
+                        <div class="flex justify-between">
+                            <span>Tarif Dasar Penerbangan</span>
+                            <span class="text-slate-900 font-bold">IDR
+                                {{ number_format($flight->price, 0, ',', '.') }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Asuransi Perlindungan</span>
+                            <span class="text-slate-900 font-bold" id="summary_insurance">IDR 0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Bagasi Tambahan</span>
+                            <span class="text-slate-900 font-bold" id="summary_baggage">IDR 0</span>
+                        </div>
+                    </div>
 
-                <div class="flex flex-col gap-3 text-xs border-b border-[#F5F5F7] pb-4 mb-4">
-                    <div class="flex justify-between text-[#515154]">
-                        <span>Tarif Dasar Penerbangan</span>
-                        <span>IDR {{ number_format($flight->price, 0, ',', '.') }}</span>
+                    <div class="flex justify-between items-baseline mb-6">
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Bayar</span>
+                        <span class="text-xl font-extrabold text-slate-900 tracking-tight" id="grand_total_display">IDR
+                            {{ number_format($flight->price, 0, ',', '.') }}</span>
                     </div>
-                    <div class="flex justify-between text-[#515154]">
-                        <span>Asuransi Perlindungan</span>
-                        <span id="summary_insurance">IDR 0</span>
-                    </div>
-                    <div class="flex justify-between text-[#515154]">
-                        <span>Bagasi Tambahan</span>
-                        <span id="summary_baggage">IDR 0</span>
-                    </div>
+
+                    <form action="{{ route('checkout.form') }}" method="GET">
+                        <input type="hidden" name="flight_id" value="{{ $flight->id }}">
+                        <input type="hidden" name="total_passengers" value="{{ request('total_passengers', 1) }}">
+
+                        <input type="hidden" name="insurance" id="hidden_insurance" value="0">
+                        <input type="hidden" name="baggage_price" id="hidden_baggage_price" value="0">
+
+                        <button type="submit"
+                            class="w-full bg-slate-950 hover:bg-red-500 text-white font-bold text-xs py-3.5 rounded-xl transition-all duration-200 active:scale-95 shadow-sm flex items-center justify-center gap-2 cursor-pointer group">
+                            <span>Lanjut Isi Data Penumpang</span>
+                            <i data-lucide="arrow-right"
+                                class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"></i>
+                        </button>
+                    </form>
                 </div>
-
-                <div class="flex justify-between items-baseline mb-6">
-                    <span class="text-xs font-semibold text-[#1D1D1F]">Total Bayar</span>
-                    <span class="text-xl font-bold text-blue-600" id="grand_total_display">IDR
-                        {{ number_format($flight->price, 0, ',', '.') }}</span>
-                </div>
-
-                <form action="{{ route('checkout.form') }}" method="GET">
-                    <input type="hidden" name="flight_id" value="{{ $flight->id }}">
-                    <input type="hidden" name="total_passengers" value="{{ request('total_passengers', 1) }}">
-
-                    <input type="hidden" name="insurance" id="hidden_insurance" value="0">
-                    <input type="hidden" name="baggage_price" id="hidden_baggage_price" value="0">
-
-                    <button type="submit"
-                        class="w-full bg-blue-600 text-white font-semibold text-xs py-3.5 rounded-xl hover:bg-blue-700 transition tracking-wide shadow-sm shadow-blue-100">
-                        Lanjut Isi Data Penumpang
-                    </button>
-                </form>
             </div>
-        </div>
 
-    </main>
+        </main>
+    </div>
 
     <script>
+        lucide.createIcons();
+
         const basePrice = {{ $flight->price }};
-        // Tangkap jumlah penumpang dari query string URL browser lewat JavaScript
         const urlParams = new URLSearchParams(window.location.search);
         const totalPassengers = parseInt(urlParams.get('total_passengers')) || 1;
 
+        // FUNGSI TOGGLE DROPDOWN BAGASI CUSTOM
+        function toggleBaggageDropdown(element) {
+            const parent = element.closest('.custom-dropdown');
+            const menu = parent.querySelector('.dropdown-menu');
+            const arrow = parent.querySelector('.arrow-icon');
+
+            if (menu.classList.contains('pointer-events-none')) {
+                menu.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
+                if (arrow) arrow.classList.add('rotate-180');
+            } else {
+                menu.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+                if (arrow) arrow.classList.remove('rotate-180');
+            }
+        }
+
+        // FUNGSI PILIH OPSI BAGASI CUSTOM
+        function selectBaggageOption(value, labelText) {
+            document.getElementById('baggage_select_value').value = value;
+            document.getElementById('baggage_dropdown_label').innerText = labelText;
+
+            const menu = document.getElementById('baggage_dropdown_menu');
+            const arrow = document.querySelector('.custom-dropdown .arrow-icon');
+
+            menu.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+            if (arrow) arrow.classList.remove('rotate-180');
+
+            // Jalankan kalkulasi ulang total harga
+            calculateTotal();
+        }
+
+        // Close dropdown jika user mengklik area luar
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.custom-dropdown')) {
+                const menu = document.getElementById('baggage_dropdown_menu');
+                const arrow = document.querySelector('.custom-dropdown .arrow-icon');
+                if (menu) menu.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+                if (arrow) arrow.classList.remove('rotate-180');
+            }
+        });
+
+        // RE-CALCULATE TOTAL PRICE
         function calculateTotal() {
             const insuranceChecked = document.getElementById('insurance_checkbox').checked;
-            const insurancePrice = insuranceChecked ? (50000 * totalPassengers) : 0; // Asuransi dikali jumlah orang
+            const insurancePrice = insuranceChecked ? (50000 * totalPassengers) : 0;
 
-            const baggagePrice = parseInt(document.getElementById('baggage_select').value);
+            // Membaca nilai dari input hidden kustom bagasi
+            const baggagePrice = parseInt(document.getElementById('baggage_select_value').value);
 
-            // Tarif dasar sekarang dikalikan dengan jumlah penumpang!
             const totalTicketPrice = basePrice * totalPassengers;
             const grandTotal = totalTicketPrice + insurancePrice + baggagePrice;
 
-            // Update UI Ringkasan Samping
             document.getElementById('summary_insurance').innerText = 'IDR ' + insurancePrice.toLocaleString('id-ID');
             document.getElementById('summary_baggage').innerText = 'IDR ' + baggagePrice.toLocaleString('id-ID');
             document.getElementById('grand_total_display').innerText = 'IDR ' + grandTotal.toLocaleString('id-ID');
 
-            // Update value hidden input untuk dilempar ke form checkout
             document.getElementById('hidden_insurance').value = insuranceChecked ? 1 : 0;
             document.getElementById('hidden_baggage_price').value = baggagePrice;
         }
 
-        // Panggil sekali saat page load pertama kali
         calculateTotal();
+
+        // RUNTIME TRANSISI NAVBAR MEMUTIH SAAT SCROLL
+        const navbar = document.getElementById('navbar');
+        if (navbar) {
+            window.addEventListener('scroll', () => {
+                if (window.pageYOffset > 20 || document.documentElement.scrollTop > 20) {
+                    navbar.classList.add('nav-scrolled');
+                } else {
+                    navbar.classList.remove('nav-scrolled');
+                }
+            });
+        }
     </script>
 
 </body>
