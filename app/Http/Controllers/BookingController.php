@@ -16,105 +16,163 @@ use Midtrans\Snap;
 class BookingController extends Controller
 {
     /**
-     * Menyimpan data booking dan data penumpang massal ke database
+     * Menyimpan data booking dan data penumpang massal ke database (+ Upload KTP & Passport)
      */
     public function store(Request $request)
     {
-        // 1. Validasi Input Data Pemesan & Array Penumpang
-        $request->validate([
-            'flight_id'               => 'required|exists:flights,id',
-            'total_passengers'        => 'required|integer|min:1',
-            'insurance'               => 'required|in:0,1',
-            'baggage_price'           => 'required|integer',
-            'contact_name'            => 'required|string|max:255',
-            'contact_email'           => 'required|email|max:255',
-            'contact_phone'           => 'required|string|max:20',
-            'passengers'              => 'required|array|min:1',
-            'passengers.*.full_name'  => 'required|string|max:255',
-            'passengers.*.id_type'    => 'required|in:ktp,passport',
-            'passengers.*.id_number'  => 'required|string|max:50',
-            'passengers.*.dob'        => 'required|date',
-            'passengers.*.nationality' => 'required|string|max:100',
-            'passengers.*.phone_emergency' => 'nullable|string|max:20',
-        ]);
+        // 1. Validasi Input Data Pemesan & Array Penumpang (Disesuaikan dengan struktur DB baru)
+        $request->validate(
+            [
+                'flight_id'                    => 'required|exists:flights,id',
+                'total_passengers'             => 'required|integer|min:1',
+                'trip_type'                    => 'required|in:one_way,round_trip',
+                'insurance'                    => 'required|in:0,1',
+                'baggage'                      => 'required|in:0,1',
+                'contact_name'                 => 'required|string|max:255',
+                'contact_email'                => 'required|email|max:255',
+                'contact_phone'                => 'required|string|max:20',
+                'terms_agreement'              => 'required|accepted', // Validasi Ceklis S&K
+                'passengers'                   => 'required|array|min:1',
+                'passengers.*.full_name'       => 'required|string|max:255',
+                'passengers.*.ktp_number'      => 'required|string|max:50',
+                'passengers.*.passport_number' => 'required|string|max:50',
+                'passengers.*.dob'             => 'required|date',
+                'passengers.*.nationality'     => 'required|string|max:100',
+                'passengers.*.phone_emergency' => 'nullable|string|max:20',
+                'passengers.*.ktp_file' => [
+                    'required',
+                    'file',
+                    'mimes:jpg,jpeg,png,pdf',
+                    'max:5120',
+                ],
 
-        // 2. Ambil data penerbangan untuk menghitung ulang grand total secara aman di backend
+                'passengers.*.passport_file' => [
+                    'required',
+                    'file',
+                    'mimes:jpg,jpeg,png,pdf',
+                    'max:5120',
+                ],
+            ],
+            [
+                'passengers.*.ktp_file.max' =>
+                'Ukuran foto KTP maksimal 5 MB.',
+
+                'passengers.*.passport_file.max' =>
+                'Ukuran foto Paspor maksimal 5 MB.',
+
+                'passengers.*.ktp_file.image' =>
+                'File KTP harus berupa gambar.',
+
+                'passengers.*.passport_file.image' =>
+                'File Paspor harus berupa gambar.',
+
+                'passengers.*.ktp_file.mimes' =>
+                'Foto KTP hanya mendukung JPG atau PNG.',
+
+                'passengers.*.passport_file.mimes' =>
+                'Foto Paspor hanya mendukung JPG atau PNG.',
+            ]
+        );
+
         $flight = Flight::findOrFail($request->flight_id);
-        $totalTicketPrice = $flight->price * $request->total_passengers;
-        $totalInsurancePrice = $request->insurance ? (50000 * $request->total_passengers) : 0;
-        $grandTotal = $totalTicketPrice + $totalInsurancePrice + $request->baggage_price;
 
-        // 3. Bungkus dalam Database Transaction untuk keamanan data
+        $multiplier = ($request->trip_type === 'round_trip') ? 2 : 1;
+        $totalTicketPrice = $flight->price * $request->total_passengers * $multiplier;
+
+        // Perhitungan harga baru saat submit
+        $totalInsurancePrice = $request->insurance ? (75000 * $request->total_passengers) : 0;
+        $totalBaggagePrice = $request->baggage ? (150000 * $request->total_passengers) : 0;
+
+        $grandTotal = $totalTicketPrice + $totalInsurancePrice + $totalBaggagePrice;
+
         DB::beginTransaction();
 
         try {
-            // Generate kode booking unik, contoh: EAS-20260625-AB12
             $bookingCode = 'EAS-' . date('Ymd') . '-' . strtoupper(Str::random(4));
 
-            // Buat record utama di tabel bookings
             $booking = Booking::create([
                 'user_id'          => Auth::id(),
                 'booking_code'     => $bookingCode,
-                'trip_type'        => 'one_way', // Default sesuai form saat ini
+                'trip_type'        => $request->trip_type,
                 'flight_id'        => $flight->id,
+                'return_flight_id' => ($request->trip_type === 'round_trip') ? $flight->id : null,
+
+                'insurance_price'  => $totalInsurancePrice,
+                'baggage_price'    => $totalBaggagePrice, // Simpan total uang bagasi ke DB
+
                 'total_price'      => $grandTotal,
                 'payment_status'   => 'Pending Payment',
                 'order_status'     => 'Pending Payment',
             ]);
 
-            // Loop dan simpan seluruh data penumpang massal ke tabel passengers
-            foreach ($request->passengers as $passengerData) {
+            // Loop dan simpan seluruh data penumpang massal beserta berkas fisik file upload
+            foreach ($request->passengers as $index => $passengerData) {
+
+                $ktpPath = null;
+                $passportPath = null;
+
+                // Eksekusi pemindahan file KTP
+                if ($request->hasFile("passengers.{$index}.ktp_file")) {
+                    $ktpName = 'ktp_' . uniqid() . '.' . $request->file("passengers.{$index}.ktp_file")->getClientOriginalExtension();
+                    $ktpPath = $request->file("passengers.{$index}.ktp_file")->storeAs('documents/ktp', $ktpName, 'public');
+                }
+
+                // Eksekusi pemindahan file Passport
+                if ($request->hasFile("passengers.{$index}.passport_file")) {
+                    $passportName = 'passport_' . uniqid() . '.' . $request->file("passengers.{$index}.passport_file")->getClientOriginalExtension();
+                    $passportPath = $request->file("passengers.{$index}.passport_file")->storeAs('documents/passport', $passportName, 'public');
+                }
+
                 Passenger::create([
                     'booking_id'      => $booking->id,
-                    'type'            => 'adult', // Bisa dikembangkan nanti berdasarkan tanggal lahir
+                    'type'            => 'adult',
                     'full_name'       => $passengerData['full_name'],
-                    'id_type'         => $passengerData['id_type'],
-                    'id_number'       => $passengerData['id_number'],
+                    'ktp_number'      => $passengerData['ktp_number'],
+                    'passport_number' => $passengerData['passport_number'],
+                    'ktp_path'        => $ktpPath,
+                    'passport_path'   => $passportPath,
                     'dob'             => $passengerData['dob'],
                     'nationality'     => $passengerData['nationality'],
                     'phone_emergency' => $passengerData['phone_emergency'] ?? null,
                 ]);
             }
 
-            // Jika semua lancar, simpan permanen ke database
             DB::commit();
-
-            // Oper ID booking ke halaman berikutnya (Halaman Review Order)
             return redirect()->route('checkout.review', $booking->id);
         } catch (\Exception $e) {
-            // Jika ada yang gagal, batalkan semua inputan tabel di atas
             DB::rollBack();
             return back()->withErrors('Terjadi kesalahan sistem saat mengamankan tiket: ' . $e->getMessage())->withInput();
         }
     }
-
 
     /**
      * Menampilkan Form Input Data Penumpang & Pemesan
      */
     public function checkoutForm(Request $request)
     {
-        // 1. Ambil data dari query string halaman detail
         $flightId = $request->query('flight_id');
         $totalPassengers = $request->query('total_passengers', 1);
+        $tripType = $request->query('trip_type', 'one_way');
         $hasInsurance = $request->query('insurance', 0);
-        $baggagePrice = $request->query('baggage_price', 0);
+        $hasBaggage = $request->query('baggage', 0); // Tangkap 'baggage' bukan 'baggage_price'
 
-        // 2. Ambil data penerbangan beserta relasinya
         $flight = Flight::with(['airline', 'departureAirport', 'arrivalAirport'])->findOrFail($flightId);
 
-        // 3. Hitung total harga sementara untuk ditampilkan di review samping
-        $totalTicketPrice = $flight->price * $totalPassengers;
-        $totalInsurancePrice = $hasInsurance ? (50000 * $totalPassengers) : 0;
-        $totalBaggagePrice = $baggagePrice; // Asumsi harga total dari select box
+        $multiplier = ($tripType === 'round_trip') ? 2 : 1;
+        $totalTicketPrice = $flight->price * $totalPassengers * $multiplier;
+
+        // Kalkulasi harga hardcode 75rb & 150rb per orang
+        $totalInsurancePrice = $hasInsurance ? (75000 * $totalPassengers) : 0;
+        $totalBaggagePrice = $hasBaggage ? (150000 * $totalPassengers) : 0;
 
         $grandTotal = $totalTicketPrice + $totalInsurancePrice + $totalBaggagePrice;
 
         return view('frontend.checkout', [
             'flight' => $flight,
             'totalPassengers' => $totalPassengers,
+            'tripType'        => $tripType,
             'hasInsurance' => $hasInsurance,
-            'baggagePrice' => $baggagePrice,
+            'hasBaggage' => $hasBaggage, // Kirim ke blade
             'grandTotal' => $grandTotal
         ]);
     }
@@ -124,7 +182,6 @@ class BookingController extends Controller
      */
     public function reviewOrder(int $id)
     {
-        // Ambil data booking, pastikan hanya bisa dibuka oleh pemilik booking tersebut (Secure System)
         $booking = Booking::with(['flight.airline', 'flight.departureAirport', 'flight.arrivalAirport', 'passengers'])
             ->where('user_id', Auth::id())
             ->findOrFail($id);
@@ -132,49 +189,42 @@ class BookingController extends Controller
         return view('frontend.review', compact('booking'));
     }
 
-
-
     /**
      * Menghasilkan Snap Token dari Midtrans untuk Pembayaran
      */
     public function getSnapToken($id)
     {
-        // 1. Ambil data booking beserta user-nya
         $booking = Booking::with(['user'])->where('user_id', auth()->id())->findOrFail($id);
 
-        // 2. Jika booking sudah punya token, langsung kembalikan tanpa request ulang ke Midtrans
         if ($booking->midtrans_snap_token) {
             return response()->json(['token' => $booking->midtrans_snap_token]);
         }
 
-        // 3. Konfigurasi SDK Midtrans menggunakan data dari .env
         Config::$serverKey = env('MIDTRANS_SERVER_KEY');
         Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
         Config::$isSanitized = env('MIDTRANS_IS_SANITIZED', true);
         Config::$is3ds = env('MIDTRANS_IS_3DS', true);
 
-        // 4. Susun Payload Transaksi sesuai dokumentasi Midtrans
         $params = [
             'transaction_details' => [
-                'order_id' => $booking->booking_code, // Gunakan kode unik booking jastipmu
+                'order_id' => $booking->booking_code,
                 'gross_amount' => (int) $booking->total_price,
             ],
             'customer_details' => [
                 'first_name' => $booking->user->name,
                 'email' => $booking->user->email,
+                'first_name' => $booking->user->name,
             ],
             'expiry' => [
                 'start_time' => date("Y-m-d H:i:s O"),
                 'unit' => 'minutes',
-                'duration' => 30 // Batas waktu bayar sesuai countdown blueprint Anda
+                'duration' => 30
             ]
         ];
 
         try {
-            // 5. Minta token ke API Midtrans Snap
             $snapToken = Snap::getSnapToken($params);
 
-            // 6. Simpan token dan order_id ke database agar tidak berubah-ubah
             $booking->update([
                 'midtrans_snap_token' => $snapToken,
                 'midtrans_order_id' => $booking->booking_code

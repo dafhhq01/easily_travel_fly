@@ -186,7 +186,7 @@
                                                 class="text-[10px] font-bold text-slate-400 block uppercase tracking-wider mb-0.5">Nomor
                                                 Identitas ({{ strtoupper($passenger->id_type) }})</span>
                                             <span
-                                                class="font-bold font-mono tracking-wider text-slate-900">{{ $passenger->id_number }}</span>
+                                                class="font-bold font-mono tracking-wider text-slate-900">{{ $passenger->ktp_number }}</span>
                                         </div>
                                         <div>
                                             <span

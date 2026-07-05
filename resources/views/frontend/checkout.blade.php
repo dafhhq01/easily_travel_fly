@@ -8,15 +8,15 @@
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #f8fafc; /* Slate 50 ultra clean */
+            background-color: #f8fafc;
         }
 
-        /* State transisi navbar memutih padat saat di-scroll */
         .nav-scrolled {
             background: rgba(255, 255, 255, 0.98) !important;
             backdrop-filter: blur(16px);
@@ -25,7 +25,6 @@
             box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
         }
 
-        /* PERBAIKAN WARNA TEKS LOGO & UTAMA */
         .nav-scrolled .nav-text,
         .nav-scrolled .nav-text span {
             color: #0f172a !important;
@@ -35,25 +34,12 @@
             color: #ef4444 !important;
         }
 
-        /* PERBAIKAN TOMBOL NAVIGASI LAINNYA */
         .nav-scrolled .nav-search-btn,
         .nav-scrolled .btn-masuk,
         .nav-scrolled .btn-dashboard {
             background: #f1f5f9 !important;
             border-color: #e2e8f0 !important;
             color: #334155 !important;
-        }
-        .nav-scrolled .nav-search-btn:hover,
-        .nav-scrolled .btn-masuk:hover,
-        .nav-scrolled .btn-dashboard:hover {
-            background: #0f172a !important;
-            color: #ffffff !important;
-            border-color: #0f172a !important;
-        }
-
-        /* Hilangkan panah default select bawaan browser */
-        select {
-            background-image: none !important;
         }
     </style>
 </head>
@@ -72,48 +58,52 @@
         <main class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start w-full">
 
             @if ($errors->any())
-                <div class="lg:col-span-3 bg-red-50 border border-red-200/60 text-red-700 px-5 py-4 rounded-2xl text-xs font-bold shadow-xs flex flex-col gap-2">
-                    <div class="flex items-center gap-2 text-sm">
-                        <i data-lucide="alert-triangle" class="w-4 h-4 text-red-500"></i>
-                        <span>Gagal menyimpan data, mohon cek kembali rincian kolom form:</span>
-                    </div>
-                    <ul class="list-disc pl-9 space-y-0.5 font-semibold text-red-600/90">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
+                <script>
+                    window.addEventListener('load', function () {
+                        showNotification({
+                            type: "error",
+                            title: "Data Belum Lengkap",
+                            message: `{!! implode('<br>', $errors->all()) !!}`
+                        });
+                    });
+                </script>
             @endif
 
             <div class="lg:col-span-2 flex flex-col gap-6">
-                <form action="{{ route('checkout.store') }}" method="POST" class="flex flex-col gap-6">
+                <form action="{{ route('checkout.store') }}" method="POST" enctype="multipart/form-data"
+                    class="flex flex-col gap-6">
                     @csrf
-                    
+
                     <input type="hidden" name="flight_id" value="{{ $flight->id }}">
                     <input type="hidden" name="total_passengers" value="{{ $totalPassengers }}">
+                    <input type="hidden" name="trip_type" value="{{ $tripType }}">
                     <input type="hidden" name="insurance" value="{{ $hasInsurance }}">
-                    <input type="hidden" name="baggage_price" value="{{ $baggagePrice }}">
+                    <input type="hidden" name="baggage" value="{{ $hasBaggage }}">
 
                     <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
                         <div class="flex items-center gap-2 mb-2 pb-1.5">
                             <i data-lucide="contact" class="w-4 h-4 text-red-500"></i>
                             <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">Data Pemesan (Kontak)</h2>
                         </div>
-                        <p class="text-xs text-slate-400 mb-5 pl-6 font-medium">E-Tiket resmi dan invoice rekap jastip penerbangan akan dikirim terpusat ke kontak ini.</p>
+                        <p class="text-xs text-slate-400 mb-5 pl-6 font-medium">E-Tiket resmi dan invoice rekap jastip
+                            penerbangan akan dikirim terpusat ke kontak ini.</p>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div class="flex flex-col gap-1.5">
-                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nama Lengkap Pemesan</label>
+                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nama
+                                    Lengkap Pemesan</label>
                                 <input type="text" name="contact_name" value="{{ auth()->user()->name }}" required
                                     class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                             </div>
                             <div class="flex flex-col gap-1.5">
-                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Alamat Email Kontak</label>
+                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Alamat
+                                    Email Kontak</label>
                                 <input type="email" name="contact_email" value="{{ auth()->user()->email }}" required
                                     class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                             </div>
                             <div class="md:col-span-2 flex flex-col gap-1.5">
-                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nomor WhatsApp Aktif</label>
+                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nomor
+                                    WhatsApp Aktif</label>
                                 <input type="text" name="contact_phone" placeholder="Contoh: 08123456789" required
                                     class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                             </div>
@@ -121,62 +111,135 @@
                     </div>
 
                     @for($i = 0; $i < $totalPassengers; $i++)
-                        <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
-                            <div class="flex items-center justify-between border-b border-slate-50 pb-3.5 mb-5">
+                        <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex flex-col gap-5">
+                            <div class="flex items-center justify-between border-b border-slate-50 pb-3.5">
                                 <div class="flex items-center gap-2">
                                     <i data-lucide="user" class="w-4 h-4 text-slate-400"></i>
-                                    <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">Data Penumpang #{{ $i + 1 }}</h2>
+                                    <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">Data Penumpang
+                                        #{{ $i + 1 }}</h2>
                                 </div>
-                                <span class="text-[9px] font-bold uppercase tracking-wider bg-red-50 text-red-500 border border-red-100/60 px-2.5 py-1 rounded-md">
-                                    Adult (Dewasa)
+                                <span
+                                    class="text-[9px] font-bold uppercase tracking-wider bg-red-50 text-red-500 border border-red-100/60 px-2.5 py-1 rounded-md">
+                                    Manifes Dewasa
                                 </span>
                             </div>
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div class="md:col-span-2 flex flex-col gap-1.5">
-                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nama Lengkap (Sesuai KTP / Paspor)</label>
-                                    <input type="text" name="passengers[{{ $i }}][full_name]" value="{{ old('passengers.' . $i . '.full_name') }}" required
+                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nama
+                                        Lengkap (Sesuai Paspor / KTP)</label>
+                                    <input type="text" name="passengers[{{ $i }}][full_name]"
+                                        value="{{ old('passengers.' . $i . '.full_name') }}" required
                                         class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                                 </div>
+
                                 <div class="flex flex-col gap-1.5">
-                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Tipe Dokumen Identitas</label>
-                                    <div class="relative flex items-center">
-                                        <select name="passengers[{{ $i }}][id_type]"
-                                            class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none hover:border-slate-300 focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition appearance-none cursor-pointer">
-                                            <option value="ktp" {{ old('passengers.' . $i . '.id_type') == 'ktp' ? 'selected' : '' }}>KTP (NIK Domestik)</option>
-                                            <option value="passport" {{ old('passengers.' . $i . '.id_type') == 'passport' ? 'selected' : '' }}>Paspor (Internasional)</option>
-                                        </select>
-                                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3.5 pointer-events-none"></i>
-                                    </div>
-                                </div>
-                                <div class="flex flex-col gap-1.5">
-                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nomor Nomor Identitas ID</label>
-                                    <input type="text" name="passengers[{{ $i }}][id_number]" value="{{ old('passengers.' . $i . '.id_number') }}" required
+                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nomor
+                                        NIK KTP</label>
+                                    <input type="text" name="passengers[{{ $i }}][ktp_number]"
+                                        value="{{ old('passengers.' . $i . '.ktp_number') }}" required
+                                        placeholder="Masukkan 16 digit NIK"
                                         class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-bold font-mono tracking-wider outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                                 </div>
+
                                 <div class="flex flex-col gap-1.5">
-                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Tanggal Lahir</label>
-                                    <input type="date" name="passengers[{{ $i }}][dob]" value="{{ old('passengers.' . $i . '.dob') }}" required
+                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nomor
+                                        Paspor (Passport Number)</label>
+                                    <input type="text" name="passengers[{{ $i }}][passport_number]"
+                                        value="{{ old('passengers.' . $i . '.passport_number') }}" required
+                                        placeholder="Contoh: AXXXXXX"
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-bold font-mono tracking-wider outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
+                                </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                    <label
+                                        class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1 flex items-center gap-1">
+                                        <i data-lucide="image" class="w-3 h-3 text-slate-400"></i> Unggah Foto KTP
+                                    </label>
+                                    <input type="file" name="passengers[{{ $i }}][ktp_file]" required
+                                        accept=".jpg,.jpeg,.png,.pdf"
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2 text-xs font-semibold file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-950 file:text-white file:cursor-pointer hover:file:bg-slate-800 transition">
+                                    <p class="text-[10px] text-slate-400">
+                                        Format JPG atau PNG • Maksimal 5 MB
+                                    </p>
+
+                                    <p class="text-[10px] text-amber-600 mt-1">
+                                        Jika ukuran file lebih dari 5 MB, silakan kompres terlebih dahulu agar proses upload
+                                        lebih cepat.
+                                    </p>
+                                    <p class="mt-2 text-xs text-emerald-600 hidden" id="ktp-preview-{{ $i }}">
+                                    </p>
+                                </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                    <label
+                                        class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1 flex items-center gap-1">
+                                        <i data-lucide="file-text" class="w-3 h-3 text-slate-400"></i> Unggah Foto Halaman
+                                        Depan Paspor
+                                    </label>
+                                    <input type="file" name="passengers[{{ $i }}][passport_file]" required
+                                        accept=".jpg,.jpeg,.png,.pdf"
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2 text-xs font-semibold file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-950 file:text-white file:cursor-pointer hover:file:bg-slate-800 transition">
+                                    <p class="text-[10px] text-slate-400">
+                                        Format JPG atau PNG • Maksimal 5 MB
+                                    </p>
+
+                                    <p class="text-[10px] text-amber-600 mt-1">
+                                        Jika ukuran file lebih dari 5 MB, silakan kompres terlebih dahulu agar proses upload
+                                        lebih cepat.
+                                    </p>
+                                    <p class="mt-2 text-xs text-emerald-600 hidden" id="passport-preview-{{ $i }}">
+                                    </p>
+                                </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                    <label
+                                        class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Tanggal
+                                        Lahir</label>
+                                    <input type="date" name="passengers[{{ $i }}][dob]"
+                                        value="{{ old('passengers.' . $i . '.dob') }}" required
                                         class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                                 </div>
+
                                 <div class="flex flex-col gap-1.5">
-                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Kewarganegaraan</label>
-                                    <input type="text" name="passengers[{{ $i }}][nationality]" value="{{ old('passengers.' . $i . '.nationality', 'Indonesia') }}" required
+                                    <label
+                                        class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Kewarganegaraan</label>
+                                    <input type="text" name="passengers[{{ $i }}][nationality]"
+                                        value="{{ old('passengers.' . $i . '.nationality', 'Indonesia') }}" required
                                         class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                                 </div>
+
                                 <div class="md:col-span-2 flex flex-col gap-1.5">
-                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">No. HP Hubungan Darurat (Opsional)</label>
-                                    <input type="text" name="passengers[{{ $i }}][phone_emergency]" value="{{ old('passengers.' . $i . '.phone_emergency') }}"
+                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">No. HP
+                                        Hubungan Darurat (Opsional)</label>
+                                    <input type="text" name="passengers[{{ $i }}][phone_emergency]"
+                                        value="{{ old('passengers.' . $i . '.phone_emergency') }}"
                                         class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                                 </div>
                             </div>
                         </div>
                     @endfor
 
+                    <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm flex items-start gap-3">
+                        <input type="checkbox" id="terms_agreement" name="terms_agreement" required value="1"
+                            class="mt-1 w-4 h-4 text-slate-950 border-slate-300 rounded focus:ring-slate-950 cursor-pointer">
+                        <label for="terms_agreement"
+                            class="text-[11px] text-slate-500 font-medium leading-relaxed cursor-pointer select-none">
+                            Saya dengan sadar menyetujui <span class="text-slate-950 font-bold hover:underline">Syarat &
+                                Ketentuan Layanan</span> Easily Travel Fly, serta mematuhi seluruh klausul
+                            <a href="{{ route('refund.policy') }}" target="_blank"
+                                class="text-slate-950 font-bold hover:underline">
+                                Kebijakan Pengembalian Dana (Return Ticket Official)
+                            </a>
+                            yang diatur oleh pihak maskapai terkait.
+                        </label>
+                    </div>
+
                     <button type="submit"
                         class="w-full bg-slate-950 hover:bg-red-500 text-white font-bold text-xs py-4 rounded-xl transition-all duration-200 active:scale-95 shadow-sm flex items-center justify-center gap-2 cursor-pointer group">
                         <span>Simpan & Amankan Tiket Jastip Saya</span>
-                        <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-0.5 transition-transform"></i>
+                        <i data-lucide="arrow-right"
+                            class="w-4 h-4 group-hover:translate-x-0.5 transition-transform"></i>
                     </button>
                 </form>
             </div>
@@ -187,33 +250,164 @@
                         <i data-lucide="receipt" class="w-4 h-4 text-slate-400"></i>
                         <h3 class="text-sm font-extrabold text-slate-900 tracking-tight">Rincian Penerbangan</h3>
                     </div>
-                    
-                    <div class="font-bold text-base text-slate-900 tracking-tight mb-0.5">{{ $flight->airline->name }}</div>
-                    <div class="text-xs text-slate-400 font-bold font-mono tracking-wide mb-4">
-                        {{ $flight->departureAirport->city_name }} ({{ $flight->departureAirport->iata_code }}) 
-                        <span class="text-slate-300 font-normal">→</span> 
-                        {{ $flight->arrivalAirport->city_name }} ({{ $flight->arrivalAirport->iata_code }})
+
+                    <div class="flex items-start gap-3 mb-5">
+
+                        @if($flight->airline->logo_path)
+                            <img src="{{ asset('storage/' . $flight->airline->logo_path) }}"
+                                class="w-12 h-12 object-contain border rounded-xl p-1 bg-white">
+                        @endif
+
+                        <div class="flex-1">
+
+                            <h3 class="font-bold text-base">
+                                {{ $flight->airline->name }}
+                            </h3>
+
+                            <p class="text-xs text-slate-400 font-semibold">
+                                {{ $flight->flight_number }}
+                                •
+                                {{ $flight->class }}
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="space-y-3 text-xs">
+
+                        <div class="flex justify-between">
+
+                            <div>
+
+                                <div class="font-bold text-slate-900">
+                                    {{ \Carbon\Carbon::parse($flight->departure_time)->format('H:i') }}
+                                </div>
+
+                                <div class="text-slate-400">
+                                    {{ $flight->departureAirport->iata_code }}
+                                </div>
+
+                            </div>
+
+                            <div class="text-center flex-1">
+
+                                <div class="text-[10px] text-slate-400">
+                                    Langsung
+                                </div>
+
+                                <div class="border-t border-dashed border-slate-300 mt-2"></div>
+
+                                <div class="text-[10px] text-slate-500 mt-1">
+                                    {{ $flight->estimated_duration['long'] }}
+                                </div>
+
+                            </div>
+
+                            <div class="text-right">
+
+                                <div class="font-bold text-slate-900">
+                                    {{ \Carbon\Carbon::parse($flight->arrival_time)->format('H:i') }}
+                                </div>
+
+                                <div class="text-slate-400">
+                                    {{ $flight->arrivalAirport->iata_code }}
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="border-t border-slate-100 mt-4 pt-4 space-y-2 text-xs">
+
+                        <div class="flex justify-between">
+
+                            <span>Pesawat</span>
+
+                            <span class="font-semibold">
+                                {{ $flight->airplane_name }}
+                            </span>
+
+                        </div>
+
+                        <div class="flex justify-between">
+
+                            <span>Bagasi</span>
+
+                            <span class="font-semibold">
+                                {{ $flight->luggage_capacity }} kg
+                            </span>
+
+                        </div>
+
                     </div>
 
                     <div class="border-t border-slate-50 pt-4 flex flex-col gap-3 text-xs font-semibold text-slate-500">
-                        <div class="flex justify-between">
-                            <span>Tarif Tiket Dasar ({{ $totalPassengers }}x)</span>
-                            <span class="text-slate-900 font-bold">IDR {{ number_format($flight->price * $totalPassengers, 0, ',', '.') }}</span>
+                        <div class="space-y-1">
+
+                            <div class="flex justify-between">
+
+                                <span>
+                                    Tarif Tiket
+                                    @if($tripType === 'round_trip') (Pergi Pulang) @endif
+                                </span>
+
+                                <span>
+                                    {{ $totalPassengers }} ×
+                                    @if($tripType === 'round_trip') 2 × @endif
+                                    IDR {{ number_format($flight->price, 0, ',', '.') }}
+                                </span>
+
+                            </div>
+
+                            <div class="flex justify-between font-bold text-slate-900">
+
+                                <span>Subtotal Tiket</span>
+
+                                <span>
+                                    IDR
+                                    {{ number_format($flight->price * $totalPassengers * ($tripType === 'round_trip' ? 2 : 1), 0, ',', '.') }}
+                                </span>
+
+                            </div>
+
                         </div>
-                        <div class="flex justify-between">
-                            <span>Biaya Jasa Perlindungan</span>
-                            <span class="text-slate-900 font-bold">IDR {{ number_format($hasInsurance ? (50000 * $totalPassengers) : 0, 0, ',', '.') }}</span>
+                        <div class="flex flex-col gap-2 mt-4">
+                            <div class="flex justify-between text-slate-500">
+                                <span>Asuransi Travel (Full)</span>
+                                <span>{{ $hasInsurance ? $totalPassengers : 0 }} × IDR 75.000</span>
+                            </div>
+                            <div class="flex justify-between font-semibold mb-2">
+                                <span>Total Perlindungan</span>
+                                <span>IDR
+                                    {{ number_format($hasInsurance ? (75000 * $totalPassengers) : 0, 0, ',', '.') }}</span>
+                            </div>
+
+                            <div class="flex justify-between text-slate-500 border-t border-slate-100/60 pt-2 mt-1">
+                                <span>Kapasitas Ekstra Bagasi 5KG</span>
+                                <span>{{ $hasBaggage ? $totalPassengers : 0 }} × IDR 150.000</span>
+                            </div>
+                            <div class="flex justify-between font-semibold">
+                                <span>Total Ekstra Bagasi</span>
+                                <span class="text-slate-900 font-bold">IDR
+                                    {{ number_format($hasBaggage ? (150000 * $totalPassengers) : 0, 0, ',', '.') }}</span>
+                            </div>
                         </div>
-                        <div class="flex justify-between">
-                            <span>Kapasitas Ekstra Bagasi</span>
-                            <span class="text-slate-900 font-bold">IDR {{ number_format($baggagePrice, 0, ',', '.') }}</span>
-                        </div>
-                        
-                        <div class="flex justify-between items-baseline border-t border-slate-100 pt-4 mt-2">
-                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Invoice</span>
-                            <span class="text-xl font-extrabold text-slate-950 font-mono tracking-tight">
-                                IDR {{ number_format($grandTotal, 0, ',', '.') }}
-                            </span>
+
+                        <div class="flex flex-col border-t border-slate-100 pt-4 mt-2 gap-1.5">
+                            <div class="flex justify-between items-baseline">
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total
+                                    Invoice</span>
+                                <span class="text-xl font-extrabold text-slate-950 font-mono tracking-tight">
+                                    IDR {{ number_format($grandTotal, 0, ',', '.') }}
+                                </span>
+                            </div>
+                            <p class="mt-2 flex items-center gap-1.5 text-[11px] text-slate-500">
+                                <i data-lucide="badge-check" class="w-3.5 h-3.5 text-emerald-500"></i>
+                                Sudah termasuk pajak dan biaya layanan platform.
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -222,19 +416,206 @@
         </main>
     </div>
 
+    <!-- ========================================================= -->
+    <!-- GLOBAL MODAL NOTIFICATION -->
+    <!-- ========================================================= -->
+
+    <div id="notificationModal"
+        class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden z-[9999] flex items-center justify-center p-4">
+
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden transform transition-all">
+
+            <div class="px-4 pt-5 pb-3">
+                <div class="flex items-start gap-3">
+                    <div class="flex-shrink-0 w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center">
+                        <i data-lucide="triangle-alert" class="w-5 h-5 text-red-500"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-lg text-slate-900 leading-tight">
+                            Ukuran File Terlalu Besar
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            File yang dipilih melebihi batas upload.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-4 py-2 space-y-3">
+                <div class="rounded-xl bg-slate-50 border border-slate-100 p-3 space-y-2 text-xs">
+                    <div class="flex justify-between items-center gap-4">
+                        <span class="text-slate-500 flex-shrink-0">Nama File</span>
+                        <span id="modalFileName" class="font-semibold text-slate-900 truncate max-w-[180px] text-right">
+                            Nama.trashed-1775114115-IMG_20260303_141455.jpg
+                        </span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-500">Ukuran</span>
+                        <span id="modalFileSize" class="font-bold text-red-500">5.89 MB</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-500">Maksimal</span>
+                        <span class="font-semibold text-slate-700">5 MB</span>
+                    </div>
+                </div>
+
+                <div class="rounded-xl bg-amber-50/60 border border-amber-100 p-3">
+                    <div class="flex gap-2.5 items-start">
+                        <i data-lucide="info" class="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0"></i>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            Agar proses upload lebih cepat, silakan kompres file terlebih dahulu.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-2 px-4 py-4 mt-2 bg-slate-50/50 border-t border-slate-100">
+                <button onclick="closeNotification()"
+                    class="flex-1 text-center bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs py-2.5 rounded-xl transition shadow-sm">
+                    Batalkan
+                </button>
+                <a id="notificationLink" target="_blank"
+                    class="flex-1 text-center bg-red-500 hover:bg-red-600 text-white font-semibold text-xs py-2.5 rounded-xl transition shadow-sm shadow-red-100">
+                    Kompres File
+                </a>
+            </div>
+
+        </div>
+    </div>
+
     <script>
         lucide.createIcons();
 
-        const navbar = document.getElementById('navbar');
+        const navbar = document.getElementById("navbar");
+
         if (navbar) {
-            window.addEventListener('scroll', () => {
-                if (window.pageYOffset > 25 || document.documentElement.scrollTop > 25) {
-                    navbar.classList.add('nav-scrolled');
+            window.addEventListener("scroll", () => {
+                if (window.pageYOffset > 25) {
+                    navbar.classList.add("nav-scrolled");
                 } else {
-                    navbar.classList.remove('nav-scrolled');
+                    navbar.classList.remove("nav-scrolled");
                 }
             });
         }
+
+        const MAX_SIZE = 5 * 1024 * 1024;
+
+        document.querySelectorAll('input[type="file"]').forEach(input => {
+
+            input.addEventListener("change", function () {
+
+                const file = this.files[0];
+
+                if (!file) return;
+
+                // =========================
+                // FILE TERLALU BESAR
+                // =========================
+
+                if (file.size > MAX_SIZE) {
+
+                    this.value = "";
+
+                    showNotification(file);
+
+                    return;
+                }
+
+                // =========================
+                // PREVIEW FILE
+                // =========================
+
+                const index = this.name.match(/\d+/)[0];
+
+                const preview = document.getElementById(
+
+                    this.name.includes("ktp")
+
+                        ? `ktp-preview-${index}`
+
+                        : `passport-preview-${index}`
+
+                );
+
+                preview.classList.remove("hidden");
+
+                preview.innerHTML = `
+                <div class="flex items-center gap-2 text-emerald-600">
+                    <i data-lucide="badge-check" class="w-4 h-4"></i>
+
+                    <div>
+
+                        <div class="font-bold text-xs">
+                            ${file.name}
+                        </div>
+
+                        <div class="text-[11px]">
+                            ${(file.size / 1024 / 1024).toFixed(2)} MB
+                        </div>
+
+                    </div>
+
+                </div>
+            `;
+
+                lucide.createIcons();
+
+            });
+
+        });
+
+
+        // =========================
+        // OPEN MODAL
+        // =========================
+
+        function showNotification(file) {
+
+            document.getElementById("modalFileName").textContent =
+                file.name;
+
+            document.getElementById("modalFileSize").textContent =
+                (file.size / 1024 / 1024).toFixed(2) + " MB";
+
+            document.getElementById("notificationLink").href =
+                "https://squoosh.app";
+
+            document.getElementById("notificationModal")
+                .classList.remove("hidden");
+
+        }
+
+        // =========================
+        // CLOSE MODAL
+        // =========================
+
+        function closeNotification() {
+
+            document.getElementById("notificationModal")
+                .classList.add("hidden");
+
+        }
+
+        document.getElementById("notificationModal")
+            .addEventListener("click", function (e) {
+
+                if (e.target === this) {
+
+                    closeNotification();
+
+                }
+
+            });
+
+        document.addEventListener("keydown", function (e) {
+
+            if (e.key === "Escape") {
+
+                closeNotification();
+
+            }
+
+        });
     </script>
 </body>
 

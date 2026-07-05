@@ -15,11 +15,23 @@ return new class extends Migration
             $table->id();
             // Setiap penumpang wajib terikat ke 1 ID booking
             $table->foreignId('booking_id')->constrained('bookings')->onDelete('cascade');
-            
+
             $table->enum('type', ['adult', 'child', 'infant'])->default('adult');
+
             $table->string('full_name');
-            $table->enum('id_type', ['ktp', 'passport'])->default('ktp');
-            $table->string('id_number'); // Nomor KTP atau nomor Paspor
+
+            // PERBAIKAN: Pisah nomor identitas menjadi dua kolom mandiri
+            $table->string('ktp_number')->nullable();      // Nomor KTP
+            $table->string('passport_number')->nullable(); // Nomor Passport
+
+            // TEMPAT MENYIMPAN FILE (Dua-duanya bisa terisi sekaligus)
+            $table->string('ktp_path')->nullable();        // File Foto KTP
+            $table->string('passport_path')->nullable();   // File Foto Passport
+
+            // Kolom baru ditaruh di sini (pengganti ->after('passport_path'))
+            $table->string('seat_number')->nullable(); // Contoh: 14A
+            
+
             $table->date('dob'); // Date of Birth (Tanggal Lahir)
             $table->string('nationality')->default('Indonesia');
             $table->string('phone_emergency')->nullable();

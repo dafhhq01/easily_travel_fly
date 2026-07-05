@@ -14,7 +14,7 @@ class FlightController extends Controller
     {
         // Ambil data flights beserta relasinya
         $flights = Flight::with(['airline', 'departureAirport', 'arrivalAirport'])->latest()->get();
-        
+
         // Ambil data pendukung untuk form tambah/edit
         $airlines = Airline::all();
         $airports = Airport::all();
@@ -24,18 +24,20 @@ class FlightController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'airline_id' => 'required|exists:airlines,id',
             'departure_airport_id' => 'required|exists:airports,id',
             'arrival_airport_id' => 'required|exists:airports,id',
             'flight_number' => 'required|string|max:20',
+            'airplane_name' => 'required|string|max:50',
+            'available_seats' => 'required|integer|min:0',
             'departure_time' => 'required|date',
             'arrival_time' => 'required|date|after:departure_time',
             'class' => 'required|string',
             'price' => 'required|numeric|min:0',
         ]);
 
-        Flight::create($request->all());
+        Flight::create($validated);
 
         return back()->with('success', 'Jadwal penerbangan dan harga berhasil diterbitkan!');
     }
@@ -62,6 +64,8 @@ class FlightController extends Controller
             'departure_airport_id' => 'required|exists:airports,id',
             'arrival_airport_id' => 'required|exists:airports,id',
             'flight_number' => 'required|string|max:20',
+            'airplane_name' => 'required|string|max:50',
+            'available_seats' => 'required|integer|min:0',
             'departure_time' => 'required|date',
             'arrival_time' => 'required|date|after:departure_time',
             'class' => 'required|string',

@@ -16,20 +16,42 @@ class DashboardController extends Controller
      */
     public function index()
     {
-        // Ambil semua data booking beserta relasinya, urutkan dari yang terbaru
         $bookings = Booking::with(['user', 'flight.airline', 'flight.departureAirport', 'flight.arrivalAirport'])
             ->latest()
             ->get();
 
-        // Hitung ringkasan statistik untuk dashboard
+        // PERBAIKAN: Hitung omset berdasarkan status pembayaran, bukan status order
+        $totalRevenue = $bookings->where('payment_status', 'Success')->sum('total_price');
+
+        // Logika Sapaan
+        $hour = date('H');
+        if ($hour >= 5 && $hour < 11) {
+            $greeting = "Good Morning";
+            $icon = "sun";
+            $color = "text-amber-500";
+        } elseif ($hour >= 11 && $hour < 15) {
+            $greeting = "Good Afternoon";
+            $icon = "sun-medium";
+            $color = "text-orange-500";
+        } elseif ($hour >= 15 && $hour < 19) {
+            $greeting = "Good Evening";
+            $icon = "sunset";
+            $color = "text-rose-500";
+        } else {
+            $greeting = "Good Night";
+            $icon = "moon";
+            $color = "text-indigo-500";
+        }
+
         $stats = [
             'total_orders'    => $bookings->count(),
-            'total_revenue'   => $bookings->where('order_status', 'Paid')->sum('total_price') + $bookings->where('order_status', 'Completed')->sum('total_price'),
+            'total_revenue'   => $totalRevenue,
             'pending_orders'  => $bookings->where('order_status', 'Pending Payment')->count(),
-            'paid_orders'     => $bookings->where('order_status', 'Paid')->count(),
+            // Gunakan whereIn agar Paid, Processing, dan Ticket Uploaded masuk hitungan
+            'paid_orders'     => $bookings->whereIn('order_status', ['Paid', 'Processing', 'Ticket Uploaded', 'Completed'])->count(),
         ];
 
-        return view('admin.dashboard', compact('bookings', 'stats'));
+        return view('admin.dashboard', compact('bookings', 'stats', 'greeting', 'icon','color'));
     }
 
     /**
@@ -59,19 +81,23 @@ class DashboardController extends Controller
         DB::beginTransaction();
         try {
             // JIKA ADMIN MENGUBAH KE PAID, MAKA STATUS PEMBAYARAN JUGA HARUS IKUT SUCCESS/PAID
-            $paymentStatus = $booking->payment_status;
-            if ($request->order_status === 'Paid' || $request->order_status === 'Completed' || $request->order_status === 'Ticket Uploaded') {
-                $paymentStatus = 'Success';
-            } elseif ($request->order_status === 'Cancelled') {
-                $paymentStatus = 'Failed/Expired';
-            }
+            // $paymentStatus = $booking->payment_status;
+            // if ($request->order_status === 'Paid' || $request->order_status === 'Completed' || $request->order_status === 'Ticket Uploaded') {
+            //     $paymentStatus = 'Success';
+            // } elseif ($request->order_status === 'Cancelled') {
+            //     $paymentStatus = 'Failed/Expired';
+            // }
 
             // Update kedua kolom status di database secara bersamaan
             $booking->update([
-                'payment_status' => $paymentStatus,
+                // 'payment_status' => $paymentStatus,
                 'order_status'   => $request->order_status,
                 'admin_notes'    => $request->admin_notes,
             ]);
+
+            if ($request->order_status === 'Cancelled') {
+                $booking->update(['payment_status' => 'Failed']);
+            }
 
             // Catat perubahan ke tabel order_status_logs (Audit Trail)[cite: 1]
             OrderStatusLog::create([

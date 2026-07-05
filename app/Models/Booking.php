@@ -18,6 +18,8 @@ class Booking extends Model
         'trip_type',
         'flight_id',
         'return_flight_id',
+        'insurance_price', 
+        'baggage_price',
         'total_price',
         'payment_status',
         'order_status',

@@ -159,10 +159,11 @@
                         perjalanan jastip kamu.</p>
 
                     <div class="flex flex-col gap-4">
+
                         <label
                             class="flex items-start justify-between p-4 bg-slate-50/50 border border-slate-200/60 rounded-xl cursor-pointer hover:bg-white hover:border-slate-900 focus-within:border-slate-900 transition group/item">
                             <div class="flex gap-3">
-                                <input type="checkbox" id="insurance_checkbox" value="50000"
+                                <input type="checkbox" id="insurance_checkbox" value="1"
                                     class="mt-0.5 w-4 h-4 text-red-500 border-slate-300 rounded focus:ring-red-500 focus:ring-offset-0 cursor-pointer"
                                     onchange="calculateTotal()">
                                 <div class="flex flex-col gap-0.5">
@@ -171,53 +172,34 @@
                                         Travel Insurance Protection</span>
                                     <span
                                         class="block text-[11px] text-slate-400 leading-relaxed font-medium">Kompensasi
-                                        penuh untuk penundaan di atas 2 jam, bagasi hilang, atau pembatalan
-                                        sepihak.</span>
+                                        penuh untuk penundaan, bagasi hilang, atau pembatalan. (Berlaku untuk semua
+                                        penumpang).</span>
                                 </div>
                             </div>
                             <span
                                 class="text-xs font-extrabold text-red-500 whitespace-nowrap bg-red-50 border border-red-100/50 px-2 py-0.5 rounded-md ml-4">+
-                                IDR 50.000</span>
+                                IDR 75.000 / pax</span>
                         </label>
 
-                        <div
-                            class="p-4 bg-slate-50/50 border border-slate-200/60 rounded-xl flex flex-col gap-3 relative custom-dropdown">
-                            <div>
-                                <span class="block font-bold text-xs text-slate-900">Upgrade Kapasitas Bagasi</span>
-                                <span class="block text-[11px] text-slate-400 mt-0.5 leading-relaxed font-medium">Kabin
-                                    standar gratis maksimal 7kg. Tambah kuota bagasi terdaftar di bawah ini:</span>
-                            </div>
-
-                            <input type="hidden" id="baggage_select_value" value="0">
-
-                            <div onclick="toggleBaggageDropdown(this)"
-                                class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold cursor-pointer flex items-center justify-between hover:border-slate-300 focus-within:border-slate-900 transition">
-                                <span id="baggage_dropdown_label" class="text-slate-700 font-semibold">Tanpa Tambahan
-                                    Bagasi (0 kg) — IDR 0</span>
-                                <i data-lucide="chevron-down"
-                                    class="w-4 h-4 text-slate-400 arrow-icon transition-transform duration-300"></i>
-                            </div>
-
-                            <div id="baggage_dropdown_menu"
-                                class="dropdown-menu absolute left-4 right-4 top-[102%] bg-white border border-slate-200/80 rounded-xl p-1.5 shadow-xl opacity-0 scale-95 pointer-events-none transition-all duration-200 z-50">
-                                <div onclick="selectBaggageOption(0, 'Tanpa Tambahan Bagasi (0 kg) — IDR 0')"
-                                    class="px-3.5 py-2.5 text-xs font-semibold text-slate-700 rounded-lg hover:bg-slate-50 hover:text-slate-950 cursor-pointer transition">
-                                    Tanpa Tambahan Bagasi (0 kg) — IDR 0
-                                </div>
-                                <div onclick="selectBaggageOption(120000, 'Extra Bagasi 5 kg — + IDR 120.000')"
-                                    class="px-3.5 py-2.5 text-xs font-semibold text-slate-700 rounded-lg hover:bg-slate-50 hover:text-slate-950 cursor-pointer transition">
-                                    Extra Bagasi 5 kg — + IDR 120.000
-                                </div>
-                                <div onclick="selectBaggageOption(220000, 'Extra Bagasi 10 kg — + IDR 220.000')"
-                                    class="px-3.5 py-2.5 text-xs font-semibold text-slate-700 rounded-lg hover:bg-slate-50 hover:text-slate-950 cursor-pointer transition">
-                                    Extra Bagasi 10 kg — + IDR 220.000
-                                </div>
-                                <div onclick="selectBaggageOption(400000, 'Extra Bagasi 20 kg — + IDR 400.000')"
-                                    class="px-3.5 py-2.5 text-xs font-semibold text-slate-700 rounded-lg hover:bg-slate-50 hover:text-slate-950 cursor-pointer transition">
-                                    Extra Bagasi 20 kg — + IDR 400.000
+                        <label
+                            class="flex items-start justify-between p-4 bg-slate-50/50 border border-slate-200/60 rounded-xl cursor-pointer hover:bg-white hover:border-slate-900 focus-within:border-slate-900 transition group/item">
+                            <div class="flex gap-3">
+                                <input type="checkbox" id="baggage_checkbox" value="1"
+                                    class="mt-0.5 w-4 h-4 text-amber-500 border-slate-300 rounded focus:ring-amber-500 focus:ring-offset-0 cursor-pointer"
+                                    onchange="calculateTotal()">
+                                <div class="flex flex-col gap-0.5">
+                                    <span
+                                        class="block font-bold text-xs text-slate-900 group-hover/item:text-amber-500 transition">Extra
+                                        Cabin & Baggage 5KG</span>
+                                    <span class="block text-[11px] text-slate-400 leading-relaxed font-medium">Tambahan
+                                        kuota bagasi ekstra 5 kilogram per orang. (Berlaku untuk semua
+                                        penumpang).</span>
                                 </div>
                             </div>
-                        </div>
+                            <span
+                                class="text-xs font-extrabold text-amber-600 whitespace-nowrap bg-amber-50 border border-amber-100/50 px-2 py-0.5 rounded-md ml-4">+
+                                IDR 150.000 / pax</span>
+                        </label>
 
                     </div>
                 </div>
@@ -228,14 +210,56 @@
                     <div class="flex items-center gap-2 mb-5 pb-3 border-b border-slate-100">
                         <i data-lucide="receipt" class="w-4 h-4 text-slate-400"></i>
                         <h3 class="text-sm font-extrabold text-slate-900 tracking-tight">Ringkasan Harga</h3>
+
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-100 rounded-xl p-4 mb-5">
+                        <div class="grid grid-cols-2 gap-4 text-xs">
+
+                            <div>
+                                <span class="block text-slate-400 font-semibold mb-1">Keberangkatan</span>
+                                <span class="block font-bold text-slate-900">
+                                    {{ \Carbon\Carbon::parse($flight->departure_time)->translatedFormat('d F Y') }}
+                                </span>
+                            </div>
+
+                            <div>
+                                <span class="block text-slate-400 font-semibold mb-1">Jumlah Penumpang</span>
+                                <span class="block font-bold text-slate-900">
+                                    {{ request('total_passengers', 1) }} Orang
+                                </span>
+                            </div>
+
+                            <div>
+                                <span class="block text-slate-400 font-semibold mb-1">Durasi Estimasi</span>
+                                <span class="block font-bold text-slate-900">
+                                    {{ $flight->estimated_duration['long'] }}
+                                </span>
+                            </div>
+
+                            <div>
+                                <span class="block text-slate-400 font-semibold mb-1">Tipe Perjalanan</span>
+                                <span class="block font-bold text-slate-900 uppercase">
+                                    {{ request('trip_type') === 'round_trip' ? 'Pergi Pulang (PP)' : 'Sekali Jalan (One Way)' }}
+                                </span>
+                            </div>
+
+                        </div>
                     </div>
 
                     <div
                         class="flex flex-col gap-3 text-xs border-b border-slate-100 pb-4 mb-4 font-semibold text-slate-500">
                         <div class="flex justify-between">
-                            <span>Tarif Dasar Penerbangan</span>
-                            <span class="text-slate-900 font-bold">IDR
-                                {{ number_format($flight->price, 0, ',', '.') }}</span>
+                            <span>
+                                Tarif Tiket
+                                @if(request('trip_type') === 'round_trip') (Pergi Pulang) @endif
+                                ({{ request('total_passengers', 1) }} Orang)
+                            </span>
+
+                            <span class="text-slate-900 font-bold" id="summary_ticket">
+                                IDR
+                                {{ number_format($flight->price * request('total_passengers', 1) * (request('trip_type') === 'round_trip' ? 2 : 1), 0, ',', '.') }}
+                            </span>
                         </div>
                         <div class="flex justify-between">
                             <span>Asuransi Perlindungan</span>
@@ -249,16 +273,25 @@
 
                     <div class="flex justify-between items-baseline mb-6">
                         <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Bayar</span>
-                        <span class="text-xl font-extrabold text-slate-900 tracking-tight" id="grand_total_display">IDR
-                            {{ number_format($flight->price, 0, ',', '.') }}</span>
+                        <span class="text-xl font-extrabold text-slate-900 tracking-tight" id="grand_total_display">
+                            IDR
+                            {{ number_format($flight->price * (request('trip_type') === 'round_trip' ? 2 : 1), 0, ',', '.') }}
+                        </span>
                     </div>
+
+                    <p
+                        class="mt-2 mb-3 text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg px-3 py-2 leading-relaxed">
+                        Total sudah termasuk seluruh biaya tambahan yang dipilih pada proses pemesanan.
+                    </p>
 
                     <form action="{{ route('checkout.form') }}" method="GET">
                         <input type="hidden" name="flight_id" value="{{ $flight->id }}">
                         <input type="hidden" name="total_passengers" value="{{ request('total_passengers', 1) }}">
 
+                        <input type="hidden" name="trip_type" value="{{ request('trip_type', 'one_way') }}">
+
                         <input type="hidden" name="insurance" id="hidden_insurance" value="0">
-                        <input type="hidden" name="baggage_price" id="hidden_baggage_price" value="0">
+                        <input type="hidden" name="baggage" id="hidden_baggage" value="0">
 
                         <button type="submit"
                             class="w-full bg-slate-950 hover:bg-red-500 text-white font-bold text-xs py-3.5 rounded-xl transition-all duration-200 active:scale-95 shadow-sm flex items-center justify-center gap-2 cursor-pointer group">
@@ -276,9 +309,12 @@
     <script>
         lucide.createIcons();
 
+
+        // ====== GANTI BAGIAN ATAS SCRIPT KALKULASI DI DETAIL.BLADE.PHP =======
         const basePrice = {{ $flight->price }};
         const urlParams = new URLSearchParams(window.location.search);
         const totalPassengers = parseInt(urlParams.get('total_passengers')) || 1;
+        const tripType = urlParams.get('trip_type') || 'one_way';
 
         // FUNGSI TOGGLE DROPDOWN BAGASI CUSTOM
         function toggleBaggageDropdown(element) {
@@ -322,23 +358,32 @@
 
         // RE-CALCULATE TOTAL PRICE
         function calculateTotal() {
+            // 1. Cek status centang (True/False)
             const insuranceChecked = document.getElementById('insurance_checkbox').checked;
-            const insurancePrice = insuranceChecked ? (50000 * totalPassengers) : 0;
+            const baggageChecked = document.getElementById('baggage_checkbox').checked;
 
-            // Membaca nilai dari input hidden kustom bagasi
-            const baggagePrice = parseInt(document.getElementById('baggage_select_value').value);
+            // 2. Kalkulasi harga hardcode per orang
+            const insurancePrice = insuranceChecked ? (75000 * totalPassengers) : 0;
+            const baggagePrice = baggageChecked ? (150000 * totalPassengers) : 0;
 
-            const totalTicketPrice = basePrice * totalPassengers;
+            // 3. Kalkulasi harga tiket dasar
+            const multiplier = (tripType === 'round_trip') ? 2 : 1;
+            const totalTicketPrice = basePrice * totalPassengers * multiplier;
+
             const grandTotal = totalTicketPrice + insurancePrice + baggagePrice;
 
+            // 4. Lempar output ke UI Rincian Harga
+            document.getElementById('summary_ticket').innerText = 'IDR ' + totalTicketPrice.toLocaleString('id-ID');
             document.getElementById('summary_insurance').innerText = 'IDR ' + insurancePrice.toLocaleString('id-ID');
             document.getElementById('summary_baggage').innerText = 'IDR ' + baggagePrice.toLocaleString('id-ID');
             document.getElementById('grand_total_display').innerText = 'IDR ' + grandTotal.toLocaleString('id-ID');
 
+            // 5. Update input hidden untuk dikirim via URL (1 = Yes, 0 = No)
             document.getElementById('hidden_insurance').value = insuranceChecked ? 1 : 0;
-            document.getElementById('hidden_baggage_price').value = baggagePrice;
+            document.getElementById('hidden_baggage').value = baggageChecked ? 1 : 0;
         }
 
+        // Jalankan saat halaman pertama kali diload
         calculateTotal();
 
         // RUNTIME TRANSISI NAVBAR MEMUTIH SAAT SCROLL

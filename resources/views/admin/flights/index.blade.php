@@ -143,6 +143,18 @@
                         class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-700 outline-none hover:bg-slate-100/50 focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                 </div>
 
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nama Pesawat</label>
+                    <input type="text" name="airplane_name" placeholder="Contoh: Boeing 737-800" required
+                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 transition">
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Sisa Kursi</label>
+                    <input type="number" name="available_seats" placeholder="60" required
+                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 transition">
+                </div>
+
                 <div class="md:col-span-2 lg:col-span-4 flex justify-end mt-2">
                     <button type="submit"
                         class="bg-slate-950 hover:bg-red-500 text-white font-bold text-xs px-6 py-3 rounded-xl transition-all duration-200 active:scale-95 shadow-sm flex items-center gap-2 cursor-pointer group">
@@ -179,9 +191,14 @@
                     <tbody class="divide-y divide-slate-100 text-slate-700 font-medium">
                         @foreach($flights as $f)
                             <tr class="hover:bg-slate-50/50 transition duration-150">
-                                <td class="py-4 px-6">
-                                    <span class="block font-bold text-slate-900 text-sm tracking-tight">{{ $f->airline->name }}</span>
-                                    <span class="bg-red-50 border border-red-100/50 text-red-500 font-extrabold font-mono text-[10px] px-2 py-0.5 rounded mt-1 inline-block tracking-wider">{{ $f->flight_number }}</span>
+                                <td class="py-4 px-6 flex items-center gap-3">
+                                    <div class="w-10 h-10 bg-white border border-slate-100 rounded-xl p-1.5 flex items-center justify-center shadow-sm">
+                                        <img src="{{ asset('storage/' . $f->airline->logo_path) }}" class="w-full h-full object-contain">
+                                    </div>
+                                    <div>
+                                        <span class="block font-bold text-slate-900 text-sm tracking-tight">{{ $f->airline->name }}</span>
+                                        <span class="bg-red-50 text-red-500 font-extrabold font-mono text-[10px] px-2 py-0.5 rounded mt-0.5 inline-block">{{ $f->flight_number }}</span>
+                                    </div>
                                 </td>
                                 <td class="py-4 px-6">
                                     <div class="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">

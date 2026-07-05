@@ -28,6 +28,10 @@ Route::get('/search', [FlightController::class, 'search'])->name('flights.search
 // Halaman Detail Penerbangan & Pilihan Add-on
 Route::get('/flight/{id}', [FlightController::class, 'show'])->name('flights.show');
 
+Route::get('/refund-policy', function () {
+    return view('frontend.refund-policy');
+})->name('refund.policy');
+
 // --- INTEGRASI ROUTE DASHBOARD (BUYER vs ADMIN) ---
 Route::get('/dashboard', function () {
     // Jika yang login adalah admin, lempar ke dashboard admin

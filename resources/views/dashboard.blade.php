@@ -8,12 +8,14 @@
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #f8fafc; /* Slate 50 ultra clean */
+            background-color: #f8fafc;
+            /* Slate 50 ultra clean */
         }
 
         /* State transisi navbar memutih padat saat di-scroll */
@@ -42,6 +44,7 @@
             border-color: #e2e8f0 !important;
             color: #334155 !important;
         }
+
         .nav-scrolled .nav-search-btn:hover,
         .nav-scrolled .btn-masuk:hover,
         .nav-scrolled .btn-dashboard:hover {
@@ -63,21 +66,25 @@
     <x-navbar />
 
     <div class="relative z-10 max-w-5xl w-full mx-auto pt-20 md:pt-24 px-4 sm:px-6 lg:px-8 pb-12">
-        
-        <div class="bg-white border border-slate-100 p-5 md:p-6 rounded-2xl shadow-xs mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+
+        <div
+            class="bg-white border border-slate-100 p-5 md:p-6 rounded-2xl shadow-xs mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-start gap-3.5">
-                <div class="w-10 h-10 bg-slate-950 rounded-xl flex items-center justify-center text-white flex-shrink-0 mt-0.5">
+                <div
+                    class="w-10 h-10 bg-slate-950 rounded-xl flex items-center justify-center text-white flex-shrink-0 mt-0.5">
                     <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
                 </div>
                 <div>
                     <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Riwayat Pesanan Jastip</h1>
-                    <p class="text-xs text-slate-400 font-medium mt-0.5">Pantau status validasi tiket penerbangan dan kelola tagihan pembayaran Anda.</p>
+                    <p class="text-xs text-slate-400 font-medium mt-0.5">Pantau status validasi tiket penerbangan dan
+                        kelola tagihan pembayaran Anda.</p>
                 </div>
             </div>
-            
+
             <form action="{{ route('logout') }}" method="POST" class="self-end sm:self-auto">
                 @csrf
-                <button type="submit" class="inline-flex items-center gap-1.5 bg-red-50 border border-red-100/60 hover:bg-red-500 text-red-500 hover:text-white px-4 py-2 rounded-xl text-xs font-bold transition active:scale-95 cursor-pointer">
+                <button type="submit"
+                    class="inline-flex items-center gap-1.5 bg-red-50 border border-red-100/60 hover:bg-red-500 text-red-500 hover:text-white px-4 py-2 rounded-xl text-xs font-bold transition active:scale-95 cursor-pointer">
                     <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                     <span>Keluar Akun</span>
                 </button>
@@ -86,11 +93,13 @@
 
         <div class="flex flex-col gap-4">
             @forelse($bookings as $booking)
-                <div class="bg-white border border-slate-100 rounded-2xl p-5 md:p-6 shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-6 transition duration-200 hover:border-slate-200">
-                    
+                <div
+                    class="bg-white border border-slate-100 rounded-2xl p-5 md:p-6 shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-6 transition duration-200 hover:border-slate-200">
+
                     <div class="flex-1 flex flex-col gap-3 w-full">
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="font-mono font-bold text-[11px] bg-slate-100 text-slate-700 border border-slate-200/40 px-2.5 py-0.5 rounded-md tracking-wider">
+                            <span
+                                class="font-mono font-bold text-[11px] bg-slate-100 text-slate-700 border border-slate-200/40 px-2.5 py-0.5 rounded-md tracking-wider">
                                 {{ $booking->booking_code }}
                             </span>
                             <span class="text-[11px] text-slate-400 font-bold tracking-wide flex items-center gap-1">
@@ -98,73 +107,88 @@
                                 {{ \Carbon\Carbon::parse($booking->created_at)->translatedFormat('d M Y, H:i') }}
                             </span>
                         </div>
-                        
+
                         <div>
-                            <span class="block font-extrabold text-base text-slate-900 tracking-tight">{{ $booking->flight->airline->name }}</span>
-                            <div class="text-xs text-slate-500 font-bold font-mono tracking-wide mt-0.5 flex items-center gap-1">
+                            <span
+                                class="block font-extrabold text-base text-slate-900 tracking-tight">{{ $booking->flight->airline->name }}</span>
+                            <div
+                                class="text-xs text-slate-500 font-bold font-mono tracking-wide mt-0.5 flex items-center gap-1">
                                 <i data-lucide="map-pin" class="w-3.5 h-3.5 text-red-500"></i>
-                                {{ $booking->flight->departureAirport->city_name }} ({{ $booking->flight->departureAirport->iata_code }}) 
-                                <span class="text-slate-300 font-normal px-0.5">→</span> 
-                                {{ $booking->flight->arrivalAirport->city_name }} ({{ $booking->flight->arrivalAirport->iata_code }})
+                                {{ $booking->flight->departureAirport->city_name }}
+                                ({{ $booking->flight->departureAirport->iata_code }})
+                                <span class="text-slate-300 font-normal px-0.5">→</span>
+                                {{ $booking->flight->arrivalAirport->city_name }}
+                                ({{ $booking->flight->arrivalAirport->iata_code }})
                             </div>
                         </div>
 
-                        <div class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 pt-1">
+                        <div
+                            class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 pt-1">
                             <span>Total Invoice:</span>
-                            <span class="text-slate-950 font-mono font-extrabold text-sm tracking-tight">IDR {{ number_format($booking->total_price, 0, ',', '.') }}</span>
+                            <span class="text-slate-950 font-mono font-extrabold text-sm tracking-tight">IDR
+                                {{ number_format($booking->total_price, 0, ',', '.') }}</span>
                         </div>
                     </div>
 
-                    <div class="flex flex-col items-end gap-3 w-full md:w-auto border-t md:border-t-0 border-slate-100 pt-4 md:pt-0">
-                        
+                    <div
+                        class="flex flex-col items-end gap-3 w-full md:w-auto border-t md:border-t-0 border-slate-100 pt-4 md:pt-0">
+
                         <span class="px-3 py-1 rounded-full text-[9px] font-extrabold uppercase tracking-widest text-center whitespace-nowrap
-                            {{ $booking->order_status == 'Paid' || $booking->order_status == 'Processing' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200/50' : '' }}
-                            {{ $booking->order_status == 'Pending Payment' ? 'bg-amber-50 text-amber-600 border border-amber-200/50' : '' }}
-                            {{ $booking->order_status == 'Ticket Uploaded' ? 'bg-purple-50 text-purple-600 border border-purple-200/50' : '' }}
-                            {{ $booking->order_status == 'Cancelled' ? 'bg-rose-50 text-rose-600 border border-rose-200/50' : '' }}
-                        ">
-                            @if($booking->order_status == 'Ticket Uploaded')
-                                Tiket Tersedia
-                            @elseif($booking->order_status == 'Pending Payment')
-                                Menunggu Pembayaran
-                            @elseif($booking->order_status == 'Paid')
-                                Berhasil Dibayar
-                            @elseif($booking->order_status == 'Processing')
-                                Sedang Diproses
-                            @else
-                                {{ $booking->order_status }}
+                                        {{ $booking->order_status == 'Paid' || $booking->order_status == 'Processing' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200/50' : '' }}
+                                        {{ $booking->order_status == 'Pending Payment' ? 'bg-amber-50 text-amber-600 border border-amber-200/50' : '' }}
+                                        {{ $booking->order_status == 'Ticket Uploaded' ? 'bg-purple-50 text-purple-600 border border-purple-200/50' : '' }}
+                                        {{ $booking->order_status == 'Cancelled' ? 'bg-rose-50 text-rose-600 border border-rose-200/50' : '' }}
+                                        {{ $booking->order_status == 'Completed' ? 'bg-slate-100 text-slate-600 border border-slate-200/50' : '' }}
+                                    ">
+                            @if($booking->order_status == 'Ticket Uploaded') Tiket Tersedia
+                            @elseif($booking->order_status == 'Pending Payment') Menunggu Pembayaran
+                            @elseif($booking->order_status == 'Paid') Berhasil Dibayar
+                            @elseif($booking->order_status == 'Processing') Sedang Diproses
+                            @elseif($booking->order_status == 'Cancelled') Dibatalkan
+                            @elseif($booking->order_status == 'Completed') Selesai
+                            @else {{ $booking->order_status }}
                             @endif
                         </span>
 
                         @if($booking->order_status == 'Pending Payment')
-                            <a href="{{ route('checkout.review', $booking->id) }}" 
+                            <a href="{{ route('checkout.review', $booking->id) }}"
                                 class="w-full md:w-auto bg-red-500 hover:bg-red-600 text-white font-bold text-xs px-5 py-3 rounded-xl text-center transition tracking-wide shadow-sm flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
                                 <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
                                 <span>Selesaikan Pembayaran</span>
                             </a>
-                        @elseif($booking->ticket_file_path)
-                            <a href="{{ asset('storage/' . $booking->ticket_file_path) }}" target="_blank" 
+                        @elseif($booking->order_status == 'Ticket Uploaded' && $booking->ticket_file_path)
+                            <a href="{{ asset('storage/' . $booking->ticket_file_path) }}" target="_blank"
                                 class="w-full md:w-auto bg-slate-950 hover:bg-slate-800 text-white font-bold text-xs px-5 py-3 rounded-xl text-center transition tracking-wide shadow-sm flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
                                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
                                 <span>Unduh E-Ticket (PDF)</span>
                             </a>
+                        @elseif($booking->order_status == 'Cancelled')
+                            <button disabled
+                                class="w-full md:w-auto bg-slate-50 text-rose-400 border border-slate-200/60 font-bold text-xs px-5 py-3 rounded-xl text-center cursor-not-allowed">
+                                <span>Tiket Tidak Berlaku</span>
+                            </button>
                         @else
-                            <button disabled class="w-full md:w-auto bg-slate-50 text-slate-400 border border-slate-200/60 font-bold text-xs px-5 py-3 rounded-xl text-center cursor-not-allowed flex items-center justify-center gap-1.5">
+                            <button disabled
+                                class="w-full md:w-auto bg-slate-50 text-slate-400 border border-slate-200/60 font-bold text-xs px-5 py-3 rounded-xl text-center cursor-not-allowed flex items-center justify-center gap-1.5">
                                 <i data-lucide="loader" class="w-3.5 h-3.5 animate-spin text-slate-300"></i>
-                                <span>Menunggu Jastip Diproses</span>
+                                <span>Sedang Diproses...</span>
                             </button>
                         @endif
                     </div>
 
                 </div>
             @empty
-                <div class="bg-white border border-slate-100 rounded-2xl p-12 text-center shadow-xs flex flex-col items-center justify-center gap-3">
-                    <div class="w-12 h-12 bg-red-50 rounded-xl border border-red-100 flex items-center justify-center text-red-500">
+                <div
+                    class="bg-white border border-slate-100 rounded-2xl p-12 text-center shadow-xs flex flex-col items-center justify-center gap-3">
+                    <div
+                        class="w-12 h-12 bg-red-50 rounded-xl border border-red-100 flex items-center justify-center text-red-500">
                         <i data-lucide="plane" class="w-5 h-5"></i>
                     </div>
                     <h3 class="text-base font-bold text-slate-900 tracking-tight">Belum Ada Riwayat Penerbangan</h3>
-                    <p class="text-xs text-slate-400 font-medium max-w-xs mx-auto leading-relaxed">Anda belum pernah melakukan transaksi pemesanan tiket jastip armada penerbangan apa pun.</p>
-                    <a href="/" class="bg-slate-950 hover:bg-red-500 text-white font-bold text-xs px-6 py-3 rounded-xl mt-3 transition active:scale-95 shadow-sm">
+                    <p class="text-xs text-slate-400 font-medium max-w-xs mx-auto leading-relaxed">Anda belum pernah
+                        melakukan transaksi pemesanan tiket jastip armada penerbangan apa pun.</p>
+                    <a href="/"
+                        class="bg-slate-950 hover:bg-red-500 text-white font-bold text-xs px-6 py-3 rounded-xl mt-3 transition active:scale-95 shadow-sm">
                         Cari Rute Tiket Sekarang
                     </a>
                 </div>

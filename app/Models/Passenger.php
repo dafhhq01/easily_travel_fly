@@ -10,13 +10,18 @@ class Passenger extends Model
 {
     use HasFactory;
 
-    // Daftarkan kolom agar data penumpang massal bisa tersimpan
+    // DAFTARKAN SELURUH KOLOM BARU DI SINI AGAR LOLOS DARI MASALAH MASS ASSIGNMENT
     protected $fillable = [
         'booking_id',
         'type',
+        'title',
         'full_name',
-        'id_type',
-        'id_number',
+        'ktp_number',
+        'passport_number',
+        'ktp_path',
+        'passport_path',
+        'seat_number', 
+        'additional_baggage',
         'dob',
         'nationality',
         'phone_emergency'

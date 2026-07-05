@@ -13,20 +13,26 @@ return new class extends Migration
     {
         Schema::create('flights', function (Blueprint $table) {
             $table->id();
-            
-            // Relasi Foreign Key ke tabel airlines dan airports
+
+            // Relasi Foreign Key
             $table->foreignId('airline_id')->constrained('airlines')->onDelete('cascade');
             $table->foreignId('departure_airport_id')->constrained('airports')->onDelete('cascade');
             $table->foreignId('arrival_airport_id')->constrained('airports')->onDelete('cascade');
-            
+
             // Detail Penerbangan
             $table->string('flight_number');
+            $table->string('airplane_name');
             $table->dateTime('departure_time');
             $table->dateTime('arrival_time');
             $table->string('class'); // Ekonomi, Bisnis, First Class
-            $table->unsignedInteger('price'); // Menggunakan integer positif untuk nominal Rupiah
-            $table->boolean('is_available')->default(true);
+            $table->unsignedInteger('price');
 
+            // --- TAMBAHAN BARU DI SINI ---
+            $table->unsignedInteger('available_seats')->default(60); // Default 60 kursi
+            $table->unsignedInteger('luggage_capacity')->default(15); // Default 20 KG
+            // ------------------------------
+
+            $table->boolean('is_available')->default(true);
             $table->timestamps();
         });
     }
