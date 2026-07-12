@@ -18,6 +18,9 @@ use App\Http\Controllers\Admin\AirlineController;
 use App\Http\Controllers\Admin\AirportController;
 use App\Http\Controllers\Admin\FlightController as AdminFlightController; // <-- KUNCI FIX-NYA DI SINI!
 
+use App\Models\Airport;
+use Illuminate\Http\Request;
+
 // --- ROUTE FRONTEND (PEMBELI) ---
 // Halaman Utama / Landing Page (Menggantikan closure welcome bawaan)
 Route::get('/', [FlightController::class, 'index'])->name('home');
@@ -90,6 +93,24 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::put('/flights/{id}', [AdminFlightController::class, 'update'])->name('flights.update');
 });
 
+
+Route::get('/search-airports', function (Request $request) {
+    $query = $request->get('q');
+    
+    // Minimal 2 karakter untuk mulai mencari
+    if (strlen($query) < 2) {
+        return response()->json([]);
+    }
+
+    $airports = Airport::where('city_name', 'like', "%{$query}%")
+        ->orWhere('airport_name', 'like', "%{$query}%")
+        ->orWhere('iata_code', 'like', "%{$query}%")
+        ->limit(10) // Batasi hasil agar modal tidak terlalu penuh
+        ->get();
+
+    return response()->json($airports);
+});
+
 Route::middleware('auth')->group(function () {
     Route::get('/checkout', [BookingController::class, 'checkoutForm'])->name('checkout.form');
     
@@ -99,6 +120,8 @@ Route::middleware('auth')->group(function () {
 
     // Route penjemput token Midtrans Snap
     Route::get('/checkout/payment/token/{id}', [BookingController::class, 'getSnapToken'])->name('checkout.payment.token');
+
+    Route::get('/dashboard/order/{id}', [BookingController::class, 'showDetails'])->name('booking.show');
 });
 
 // Jalur Webhook Publik untuk Midtrans Notification

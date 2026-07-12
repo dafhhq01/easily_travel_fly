@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Detail Penerbangan — Easily Travel</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
@@ -35,7 +35,6 @@
             background: #94a3b8;
         }
 
-        /* State transisi navbar memutih padat saat di-scroll */
         .nav-scrolled {
             background: rgba(255, 255, 255, 0.98) !important;
             backdrop-filter: blur(16px);
@@ -53,36 +52,16 @@
             color: #ef4444 !important;
         }
 
-        .nav-scrolled .nav-search-btn {
-            background: #f1f5f9 !important;
-            border-color: #e2e8f0 !important;
-            color: #334155 !important;
-        }
-
-        .nav-scrolled .nav-search-btn:hover {
-            background: #0f172a !important;
-            color: #ffffff !important;
-            border-color: #0f172a !important;
-        }
-
-        .nav-scrolled .btn-masuk {
-            background: #f1f5f9 !important;
-            border-color: #e2e8f0 !important;
-            color: #334155 !important;
-        }
-
-        .nav-scrolled .btn-masuk:hover {
-            background: #0f172a !important;
-            color: #ffffff !important;
-            border-color: #0f172a !important;
-        }
-
+        .nav-scrolled .nav-search-btn,
+        .nav-scrolled .btn-masuk,
         .nav-scrolled .btn-dashboard {
             background: #f1f5f9 !important;
             border-color: #e2e8f0 !important;
             color: #334155 !important;
         }
 
+        .nav-scrolled .nav-search-btn:hover,
+        .nav-scrolled .btn-masuk:hover,
         .nav-scrolled .btn-dashboard:hover {
             background: #0f172a !important;
             color: #ffffff !important;
@@ -107,18 +86,28 @@
             <div class="lg:col-span-2 flex flex-col gap-6">
 
                 <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
-                    <div class="flex items-center gap-2 mb-5 pb-3 border-b border-slate-100">
-                        <i data-lucide="info" class="w-4 h-4 text-red-500"></i>
-                        <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">Rincian Penerbangan</h2>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="plane-takeoff" class="w-4 h-4 text-red-500"></i>
+                            <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">Penerbangan Pergi</h2>
+                        </div>
+                        <span
+                            class="text-xs font-bold text-slate-500 bg-slate-50 px-3 py-1 rounded-full border border-slate-100">
+                            {{ \Carbon\Carbon::parse($flight->departure_time)->translatedFormat('l, d M Y') }}
+                        </span>
                     </div>
 
                     <div class="flex items-center gap-3 mb-6 bg-slate-50 border border-slate-100/50 p-4 rounded-xl">
                         <span
                             class="bg-red-50 border border-red-100 text-red-500 font-extrabold font-mono text-[10px] px-2.5 py-1 rounded-md tracking-wider">{{ $flight->flight_number }}</span>
-                        <span class="text-sm font-bold text-slate-900">{{ $flight->airline->name }}</span>
-                        <span class="text-slate-300 text-xs">•</span>
+                        <div class="flex flex-col">
+                            <span class="text-sm font-bold text-slate-900">{{ $flight->airline->name }}</span>
+                            <span
+                                class="text-[10px] text-slate-500 font-medium">{{ $flight->airplane_name ?? 'Pesawat Komersil' }}</span>
+                        </div>
+                        <span class="text-slate-300 text-xs ml-auto md:ml-0">•</span>
                         <span
-                            class="bg-slate-200/60 border border-slate-200/40 text-slate-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">{{ $flight->class }}</span>
+                            class="bg-slate-200/60 border border-slate-200/40 text-slate-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ml-auto md:ml-0">{{ $flight->class }}</span>
                     </div>
 
                     <div class="relative pl-6 border-l-2 border-dashed border-slate-200 ml-3 flex flex-col gap-8">
@@ -129,7 +118,7 @@
                             <span
                                 class="block font-extrabold text-slate-900 text-base tracking-tight">{{ \Carbon\Carbon::parse($flight->departure_time)->format('H:i') }}</span>
                             <span
-                                class="block text-xs font-bold text-slate-400 mt-0.5">{{ $flight->departureAirport->city_name }}
+                                class="block text-xs font-bold text-black mt-0.5">{{ $flight->departureAirport->city_name }}
                                 ({{ $flight->departureAirport->iata_code }})</span>
                             <span
                                 class="block text-[11px] font-medium text-slate-400 mt-0.5">{{ $flight->departureAirport->airport_name }}</span>
@@ -142,13 +131,69 @@
                             <span
                                 class="block font-extrabold text-slate-900 text-base tracking-tight">{{ \Carbon\Carbon::parse($flight->arrival_time)->format('H:i') }}</span>
                             <span
-                                class="block text-xs font-bold text-slate-400 mt-0.5">{{ $flight->arrivalAirport->city_name }}
+                                class="block text-xs font-bold text-black mt-0.5">{{ $flight->arrivalAirport->city_name }}
                                 ({{ $flight->arrivalAirport->iata_code }})</span>
                             <span
                                 class="block text-[11px] font-medium text-slate-400 mt-0.5">{{ $flight->arrivalAirport->airport_name }}</span>
                         </div>
                     </div>
                 </div>
+
+                @if(isset($returnFlight) && $returnFlight != null)
+                    <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-100">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="plane-landing" class="w-4 h-4 text-blue-500"></i>
+                                <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">Penerbangan Pulang</h2>
+                            </div>
+                            <span
+                                class="text-xs font-bold text-slate-500 bg-slate-50 px-3 py-1 rounded-full border border-slate-100">
+                                {{ \Carbon\Carbon::parse($returnFlight->departure_time)->translatedFormat('l, d M Y') }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center gap-3 mb-6 bg-slate-50 border border-slate-100/50 p-4 rounded-xl">
+                            <span
+                                class="bg-blue-50 border border-blue-100 text-blue-600 font-extrabold font-mono text-[10px] px-2.5 py-1 rounded-md tracking-wider">{{ $returnFlight->flight_number }}</span>
+                            <div class="flex flex-col">
+                                <span class="text-sm font-bold text-slate-900">{{ $returnFlight->airline->name }}</span>
+                                <span
+                                    class="text-[10px] text-slate-500 font-medium">{{ $returnFlight->airplane_name ?? 'Pesawat Komersil' }}</span>
+                            </div>
+                            <span class="text-slate-300 text-xs ml-auto md:ml-0">•</span>
+                            <span
+                                class="bg-slate-200/60 border border-slate-200/40 text-slate-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ml-auto md:ml-0">{{ $returnFlight->class }}</span>
+                        </div>
+
+                        <div class="relative pl-6 border-l-2 border-dashed border-slate-200 ml-3 flex flex-col gap-8">
+                            <div class="relative">
+                                <div
+                                    class="w-3.5 h-3.5 bg-white border-4 border-blue-500 rounded-full absolute -left-[32px] top-0.5 shadow-xs">
+                                </div>
+                                <span
+                                    class="block font-extrabold text-slate-900 text-base tracking-tight">{{ \Carbon\Carbon::parse($returnFlight->departure_time)->format('H:i') }}</span>
+                                <span
+                                    class="block text-xs font-bold text-black mt-0.5">{{ $returnFlight->departureAirport->city_name }}
+                                    ({{ $returnFlight->departureAirport->iata_code }})</span>
+                                <span
+                                    class="block text-[11px] font-medium text-slate-400 mt-0.5">{{ $returnFlight->departureAirport->airport_name }}</span>
+                            </div>
+
+                            <div class="relative">
+                                <div
+                                    class="w-3.5 h-3.5 bg-white border-4 border-slate-400 rounded-full absolute -left-[32px] top-0.5 shadow-xs">
+                                </div>
+                                <span
+                                    class="block font-extrabold text-slate-900 text-base tracking-tight">{{ \Carbon\Carbon::parse($returnFlight->arrival_time)->format('H:i') }}</span>
+                                <span
+                                    class="block text-xs font-bold text-black mt-0.5">{{ $returnFlight->arrivalAirport->city_name }}
+                                    ({{ $returnFlight->arrivalAirport->iata_code }})</span>
+                                <span
+                                    class="block text-[11px] font-medium text-slate-400 mt-0.5">{{ $returnFlight->arrivalAirport->airport_name }}</span>
+                            </div>
+                        </div>
+                    </div>
+                @endif
 
                 <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
                     <div class="flex items-center gap-2 mb-2 pb-1">
@@ -159,7 +204,6 @@
                         perjalanan jastip kamu.</p>
 
                     <div class="flex flex-col gap-4">
-
                         <label
                             class="flex items-start justify-between p-4 bg-slate-50/50 border border-slate-200/60 rounded-xl cursor-pointer hover:bg-white hover:border-slate-900 focus-within:border-slate-900 transition group/item">
                             <div class="flex gap-3">
@@ -200,7 +244,6 @@
                                 class="text-xs font-extrabold text-amber-600 whitespace-nowrap bg-amber-50 border border-amber-100/50 px-2 py-0.5 rounded-md ml-4">+
                                 IDR 150.000 / pax</span>
                         </label>
-
                     </div>
                 </div>
             </div>
@@ -210,86 +253,106 @@
                     <div class="flex items-center gap-2 mb-5 pb-3 border-b border-slate-100">
                         <i data-lucide="receipt" class="w-4 h-4 text-slate-400"></i>
                         <h3 class="text-sm font-extrabold text-slate-900 tracking-tight">Ringkasan Harga</h3>
-
                     </div>
 
                     <div class="bg-slate-50 border border-slate-100 rounded-xl p-4 mb-5">
                         <div class="grid grid-cols-2 gap-4 text-xs">
-
                             <div>
-                                <span class="block text-slate-400 font-semibold mb-1">Keberangkatan</span>
+                                <span class="block text-slate-400 font-semibold mb-1">Jadwal Pergi</span>
                                 <span class="block font-bold text-slate-900">
-                                    {{ \Carbon\Carbon::parse($flight->departure_time)->translatedFormat('d F Y') }}
+                                    {{ \Carbon\Carbon::parse($flight->departure_time)->translatedFormat('d M Y') }}
                                 </span>
                             </div>
+                            @if(isset($returnFlight) && $returnFlight)
+                                <div>
+                                    <span class="block text-slate-400 font-semibold mb-1">Jadwal Pulang</span>
+                                    <span class="block font-bold text-slate-900">
+                                        {{ \Carbon\Carbon::parse($returnFlight->departure_time)->translatedFormat('d M Y') }}
+                                    </span>
+                                </div>
+                            @endif
 
                             <div>
-                                <span class="block text-slate-400 font-semibold mb-1">Jumlah Penumpang</span>
+                                <span class="block text-slate-400 font-semibold mb-1">Durasi
+                                    {{ isset($returnFlight) ? 'Pergi' : 'Estimasi' }}</span>
                                 <span class="block font-bold text-slate-900">
-                                    {{ request('total_passengers', 1) }} Orang
+                                    {{ $flight->estimated_duration['long'] ?? 'Terjadwal' }}
                                 </span>
                             </div>
+                            @if(isset($returnFlight) && $returnFlight)
+                                <div>
+                                    <span class="block text-slate-400 font-semibold mb-1">Durasi Pulang</span>
+                                    <span class="block font-bold text-slate-900">
+                                        {{ $returnFlight->estimated_duration['long'] ?? 'Terjadwal' }}
+                                    </span>
+                                </div>
+                            @endif
 
                             <div>
-                                <span class="block text-slate-400 font-semibold mb-1">Durasi Estimasi</span>
+                                <span class="block text-slate-400 font-semibold mb-1">Penumpang</span>
                                 <span class="block font-bold text-slate-900">
-                                    {{ $flight->estimated_duration['long'] }}
+                                    {{ ($tripData['adults'] ?? 1) + ($tripData['children'] ?? 0) + ($tripData['infants'] ?? 0) }}
+                                    Org
                                 </span>
                             </div>
-
                             <div>
-                                <span class="block text-slate-400 font-semibold mb-1">Tipe Perjalanan</span>
+                                <span class="block text-slate-400 font-semibold mb-1">Tipe Tiket</span>
                                 <span class="block font-bold text-slate-900 uppercase">
-                                    {{ request('trip_type') === 'round_trip' ? 'Pergi Pulang (PP)' : 'Sekali Jalan (One Way)' }}
+                                    {{ isset($returnFlight) ? 'Pergi Pulang (PP)' : 'Sekali Jalan' }}
                                 </span>
                             </div>
-
                         </div>
                     </div>
 
                     <div
                         class="flex flex-col gap-3 text-xs border-b border-slate-100 pb-4 mb-4 font-semibold text-slate-500">
                         <div class="flex justify-between">
-                            <span>
-                                Tarif Tiket
-                                @if(request('trip_type') === 'round_trip') (Pergi Pulang) @endif
-                                ({{ request('total_passengers', 1) }} Orang)
-                            </span>
-
-                            <span class="text-slate-900 font-bold" id="summary_ticket">
-                                IDR
-                                {{ number_format($flight->price * request('total_passengers', 1) * (request('trip_type') === 'round_trip' ? 2 : 1), 0, ',', '.') }}
-                            </span>
+                            <span>Tarif Tiket Pergi
+                                ({{ ($tripData['adults'] ?? 1) + ($tripData['children'] ?? 0) }}x)</span>
+                            <span class="text-slate-900 font-bold" id="summary_ticket_outbound">Memuat...</span>
                         </div>
-                        <div class="flex justify-between">
-                            <span>Asuransi Perlindungan</span>
+
+                        @if(isset($returnFlight) && $returnFlight)
+                            <div class="flex justify-between">
+                                <span>Tarif Tiket Pulang
+                                    ({{ ($tripData['adults'] ?? 1) + ($tripData['children'] ?? 0) }}x)</span>
+                                <span class="text-slate-900 font-bold" id="summary_ticket_return">Memuat...</span>
+                            </div>
+                        @endif
+
+                        <div class="flex justify-between mt-1">
+                            <span id="label_insurance">Asuransi Perlindungan</span>
                             <span class="text-slate-900 font-bold" id="summary_insurance">IDR 0</span>
                         </div>
                         <div class="flex justify-between">
-                            <span>Bagasi Tambahan</span>
+                            <span id="label_baggage">Bagasi Tambahan</span>
                             <span class="text-slate-900 font-bold" id="summary_baggage">IDR 0</span>
                         </div>
                     </div>
 
-                    <div class="flex justify-between items-baseline mb-6">
+                    <div class="flex justify-between items-baseline mb-3">
                         <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Bayar</span>
                         <span class="text-xl font-extrabold text-slate-900 tracking-tight" id="grand_total_display">
-                            IDR
-                            {{ number_format($flight->price * (request('trip_type') === 'round_trip' ? 2 : 1), 0, ',', '.') }}
+                            Memuat...
                         </span>
                     </div>
 
                     <p
-                        class="mt-2 mb-3 text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg px-3 py-2 leading-relaxed">
+                        class="mt-2 mb-5 text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg px-3 py-2 leading-relaxed">
                         Total sudah termasuk seluruh biaya tambahan yang dipilih pada proses pemesanan.
                     </p>
 
                     <form action="{{ route('checkout.form') }}" method="GET">
                         <input type="hidden" name="flight_id" value="{{ $flight->id }}">
-                        <input type="hidden" name="total_passengers" value="{{ request('total_passengers', 1) }}">
-
-                        <input type="hidden" name="trip_type" value="{{ request('trip_type', 'one_way') }}">
-
+                        <input type="hidden" name="return_flight_id"
+                            value="{{ isset($returnFlight) ? $returnFlight->id : '' }}">
+                        <input type="hidden" name="trip_type" value="{{ $tripData['trip_type'] ?? 'one_way' }}">
+                        <input type="hidden" name="flight_class" value="{{ $tripData['flight_class'] ?? 'Economy' }}">
+                        <input type="hidden" name="adults" value="{{ $tripData['adults'] ?? 1 }}">
+                        <input type="hidden" name="children" value="{{ $tripData['children'] ?? 0 }}">
+                        <input type="hidden" name="infants" value="{{ $tripData['infants'] ?? 0 }}">
+                        <input type="hidden" name="total_passengers"
+                            value="{{ ($tripData['adults'] ?? 1) + ($tripData['children'] ?? 0) + ($tripData['infants'] ?? 0) }}">
                         <input type="hidden" name="insurance" id="hidden_insurance" value="0">
                         <input type="hidden" name="baggage" id="hidden_baggage" value="0">
 
@@ -309,96 +372,67 @@
     <script>
         lucide.createIcons();
 
+        const priceOutbound = {{ $flight->price }};
+        const priceReturn = {{ isset($returnFlight) && $returnFlight ? $returnFlight->price : 0 }};
 
-        // ====== GANTI BAGIAN ATAS SCRIPT KALKULASI DI DETAIL.BLADE.PHP =======
-        const basePrice = {{ $flight->price }};
-        const urlParams = new URLSearchParams(window.location.search);
-        const totalPassengers = parseInt(urlParams.get('total_passengers')) || 1;
-        const tripType = urlParams.get('trip_type') || 'one_way';
+        const adults = parseInt('{{ $tripData["adults"] ?? 1 }}');
+        const children = parseInt('{{ $tripData["children"] ?? 0 }}');
+        const paidPassengers = adults + children;
 
-        // FUNGSI TOGGLE DROPDOWN BAGASI CUSTOM
-        function toggleBaggageDropdown(element) {
-            const parent = element.closest('.custom-dropdown');
-            const menu = parent.querySelector('.dropdown-menu');
-            const arrow = parent.querySelector('.arrow-icon');
+        // Deteksi apakah ini tiket PP (Round Trip)
+        const isRoundTrip = {{ isset($returnFlight) && $returnFlight ? 'true' : 'false' }};
+        const tripMultiplier = isRoundTrip ? 2 : 1; // Jika PP kalikan 2, jika One Way kalikan 1
 
-            if (menu.classList.contains('pointer-events-none')) {
-                menu.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
-                if (arrow) arrow.classList.add('rotate-180');
-            } else {
-                menu.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
-                if (arrow) arrow.classList.remove('rotate-180');
-            }
-        }
-
-        // FUNGSI PILIH OPSI BAGASI CUSTOM
-        function selectBaggageOption(value, labelText) {
-            document.getElementById('baggage_select_value').value = value;
-            document.getElementById('baggage_dropdown_label').innerText = labelText;
-
-            const menu = document.getElementById('baggage_dropdown_menu');
-            const arrow = document.querySelector('.custom-dropdown .arrow-icon');
-
-            menu.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
-            if (arrow) arrow.classList.remove('rotate-180');
-
-            // Jalankan kalkulasi ulang total harga
-            calculateTotal();
-        }
-
-        // Close dropdown jika user mengklik area luar
-        document.addEventListener('click', function (e) {
-            if (!e.target.closest('.custom-dropdown')) {
-                const menu = document.getElementById('baggage_dropdown_menu');
-                const arrow = document.querySelector('.custom-dropdown .arrow-icon');
-                if (menu) menu.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
-                if (arrow) arrow.classList.remove('rotate-180');
-            }
-        });
-
-        // RE-CALCULATE TOTAL PRICE
         function calculateTotal() {
-            // 1. Cek status centang (True/False)
-            const insuranceChecked = document.getElementById('insurance_checkbox').checked;
-            const baggageChecked = document.getElementById('baggage_checkbox').checked;
+            const insuranceChecked = document.getElementById('insurance_checkbox') ? document.getElementById('insurance_checkbox').checked : false;
+            const baggageChecked = document.getElementById('baggage_checkbox') ? document.getElementById('baggage_checkbox').checked : false;
 
-            // 2. Kalkulasi harga hardcode per orang
-            const insurancePrice = insuranceChecked ? (75000 * totalPassengers) : 0;
-            const baggagePrice = baggageChecked ? (150000 * totalPassengers) : 0;
+            const totalOutbound = priceOutbound * paidPassengers;
+            const totalReturn = priceReturn * paidPassengers;
+            const totalTicketPrice = totalOutbound + totalReturn;
 
-            // 3. Kalkulasi harga tiket dasar
-            const multiplier = (tripType === 'round_trip') ? 2 : 1;
-            const totalTicketPrice = basePrice * totalPassengers * multiplier;
+            // Hitung harga Addons (Harga Dasar * Jumlah Penumpang * Multiplier Rute)
+            const insurancePrice = insuranceChecked ? (75000 * paidPassengers * tripMultiplier) : 0;
+            const baggagePrice = baggageChecked ? (150000 * paidPassengers * tripMultiplier) : 0;
 
             const grandTotal = totalTicketPrice + insurancePrice + baggagePrice;
 
-            // 4. Lempar output ke UI Rincian Harga
-            document.getElementById('summary_ticket').innerText = 'IDR ' + totalTicketPrice.toLocaleString('id-ID');
-            document.getElementById('summary_insurance').innerText = 'IDR ' + insurancePrice.toLocaleString('id-ID');
-            document.getElementById('summary_baggage').innerText = 'IDR ' + baggagePrice.toLocaleString('id-ID');
-            document.getElementById('grand_total_display').innerText = 'IDR ' + grandTotal.toLocaleString('id-ID');
+            // Rincian Teks Tampilan
+            const routeText = isRoundTrip ? '2 Rute' : '1 Rute';
+            const paxText = paidPassengers + ' Org';
 
-            // 5. Update input hidden untuk dikirim via URL (1 = Yes, 0 = No)
-            document.getElementById('hidden_insurance').value = insuranceChecked ? 1 : 0;
-            document.getElementById('hidden_baggage').value = baggageChecked ? 1 : 0;
+            // Update Label Addon biar jelas
+            if (document.getElementById('label_insurance')) {
+                document.getElementById('label_insurance').innerText = 'Asuransi (' + paxText + ' x ' + routeText + ')';
+            }
+            if (document.getElementById('label_baggage')) {
+                document.getElementById('label_baggage').innerText = 'Ekstra Bagasi (' + paxText + ' x ' + routeText + ')';
+            }
+
+            // Update Harga
+            if (document.getElementById('summary_ticket_outbound')) {
+                document.getElementById('summary_ticket_outbound').innerText = 'IDR ' + totalOutbound.toLocaleString('id-ID');
+            }
+            if (document.getElementById('summary_ticket_return')) {
+                document.getElementById('summary_ticket_return').innerText = 'IDR ' + totalReturn.toLocaleString('id-ID');
+            }
+            if (document.getElementById('summary_insurance')) {
+                document.getElementById('summary_insurance').innerText = 'IDR ' + insurancePrice.toLocaleString('id-ID');
+            }
+            if (document.getElementById('summary_baggage')) {
+                document.getElementById('summary_baggage').innerText = 'IDR ' + baggagePrice.toLocaleString('id-ID');
+            }
+            if (document.getElementById('grand_total_display')) {
+                document.getElementById('grand_total_display').innerText = 'IDR ' + grandTotal.toLocaleString('id-ID');
+            }
+
+            if (document.getElementById('hidden_insurance')) {
+                document.getElementById('hidden_insurance').value = insuranceChecked ? 1 : 0;
+            }
+            if (document.getElementById('hidden_baggage')) {
+                document.getElementById('hidden_baggage').value = baggageChecked ? 1 : 0;
+            }
         }
 
-        // Jalankan saat halaman pertama kali diload
         calculateTotal();
-
-        // RUNTIME TRANSISI NAVBAR MEMUTIH SAAT SCROLL
-        const navbar = document.getElementById('navbar');
-        if (navbar) {
-            window.addEventListener('scroll', () => {
-                if (window.pageYOffset > 20 || document.documentElement.scrollTop > 20) {
-                    navbar.classList.add('nav-scrolled');
-                } else {
-                    navbar.classList.remove('nav-scrolled');
-                }
-            });
-        }
     </script>
-
-</body>
-
-</html>

@@ -75,6 +75,8 @@
                     @csrf
 
                     <input type="hidden" name="flight_id" value="{{ $flight->id }}">
+                    <input type="hidden" name="return_flight_id"
+                        value="{{ isset($returnFlight) ? $returnFlight->id : '' }}">
                     <input type="hidden" name="total_passengers" value="{{ $totalPassengers }}">
                     <input type="hidden" name="trip_type" value="{{ $tripType }}">
                     <input type="hidden" name="insurance" value="{{ $hasInsurance }}">
@@ -110,34 +112,41 @@
                         </div>
                     </div>
 
-                    @for($i = 0; $i < $totalPassengers; $i++)
+                    @php
+                        $adults = request('adults', 1);
+                        $children = request('children', 0);
+                        $infants = request('infants', 0);
+                        $passengerIndex = 0;
+                    @endphp
+
+                    @for($i = 0; $i < $adults; $i++)
                         <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex flex-col gap-5">
                             <div class="flex items-center justify-between border-b border-slate-50 pb-3.5">
                                 <div class="flex items-center gap-2">
                                     <i data-lucide="user" class="w-4 h-4 text-slate-400"></i>
                                     <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">Data Penumpang
-                                        #{{ $i + 1 }}</h2>
+                                        #{{ $passengerIndex + 1 }}</h2>
                                 </div>
                                 <span
                                     class="text-[9px] font-bold uppercase tracking-wider bg-red-50 text-red-500 border border-red-100/60 px-2.5 py-1 rounded-md">
                                     Manifes Dewasa
                                 </span>
                             </div>
-
+                            <input type="hidden" name="passengers[{{ $passengerIndex }}][type]" value="adult">
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div class="md:col-span-2 flex flex-col gap-1.5">
                                     <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nama
                                         Lengkap (Sesuai Paspor / KTP)</label>
-                                    <input type="text" name="passengers[{{ $i }}][full_name]"
-                                        value="{{ old('passengers.' . $i . '.full_name') }}" required
+                                    <input type="text" name="passengers[{{ $passengerIndex }}][full_name]"
+                                        value="{{ old('passengers.' . $passengerIndex . '.full_name') }}" required
                                         class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                                 </div>
 
                                 <div class="flex flex-col gap-1.5">
                                     <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nomor
                                         NIK KTP</label>
-                                    <input type="text" name="passengers[{{ $i }}][ktp_number]"
-                                        value="{{ old('passengers.' . $i . '.ktp_number') }}" required
+                                    <input type="text" name="passengers[{{ $passengerIndex }}][ktp_number]"
+                                        value="{{ old('passengers.' . $passengerIndex . '.ktp_number') }}" required
                                         placeholder="Masukkan 16 digit NIK"
                                         class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-bold font-mono tracking-wider outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                                 </div>
@@ -145,8 +154,8 @@
                                 <div class="flex flex-col gap-1.5">
                                     <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nomor
                                         Paspor (Passport Number)</label>
-                                    <input type="text" name="passengers[{{ $i }}][passport_number]"
-                                        value="{{ old('passengers.' . $i . '.passport_number') }}" required
+                                    <input type="text" name="passengers[{{ $passengerIndex }}][passport_number]"
+                                        value="{{ old('passengers.' . $passengerIndex . '.passport_number') }}" required
                                         placeholder="Contoh: AXXXXXX"
                                         class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-bold font-mono tracking-wider outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                                 </div>
@@ -156,7 +165,7 @@
                                         class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1 flex items-center gap-1">
                                         <i data-lucide="image" class="w-3 h-3 text-slate-400"></i> Unggah Foto KTP
                                     </label>
-                                    <input type="file" name="passengers[{{ $i }}][ktp_file]" required
+                                    <input type="file" name="passengers[{{ $passengerIndex }}][ktp_file]" required
                                         accept=".jpg,.jpeg,.png,.pdf"
                                         class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2 text-xs font-semibold file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-950 file:text-white file:cursor-pointer hover:file:bg-slate-800 transition">
                                     <p class="text-[10px] text-slate-400">
@@ -167,7 +176,7 @@
                                         Jika ukuran file lebih dari 5 MB, silakan kompres terlebih dahulu agar proses upload
                                         lebih cepat.
                                     </p>
-                                    <p class="mt-2 text-xs text-emerald-600 hidden" id="ktp-preview-{{ $i }}">
+                                    <p class="mt-2 text-xs text-emerald-600 hidden" id="ktp-preview-{{ $passengerIndex }}">
                                     </p>
                                 </div>
 
@@ -177,7 +186,7 @@
                                         <i data-lucide="file-text" class="w-3 h-3 text-slate-400"></i> Unggah Foto Halaman
                                         Depan Paspor
                                     </label>
-                                    <input type="file" name="passengers[{{ $i }}][passport_file]" required
+                                    <input type="file" name="passengers[{{ $passengerIndex }}][passport_file]" required
                                         accept=".jpg,.jpeg,.png,.pdf"
                                         class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2 text-xs font-semibold file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-950 file:text-white file:cursor-pointer hover:file:bg-slate-800 transition">
                                     <p class="text-[10px] text-slate-400">
@@ -188,7 +197,8 @@
                                         Jika ukuran file lebih dari 5 MB, silakan kompres terlebih dahulu agar proses upload
                                         lebih cepat.
                                     </p>
-                                    <p class="mt-2 text-xs text-emerald-600 hidden" id="passport-preview-{{ $i }}">
+                                    <p class="mt-2 text-xs text-emerald-600 hidden"
+                                        id="passport-preview-{{ $passengerIndex }}">
                                     </p>
                                 </div>
 
@@ -196,28 +206,255 @@
                                     <label
                                         class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Tanggal
                                         Lahir</label>
-                                    <input type="date" name="passengers[{{ $i }}][dob]"
-                                        value="{{ old('passengers.' . $i . '.dob') }}" required
+                                    <input type="date" name="passengers[{{ $passengerIndex }}][dob]"
+                                        value="{{ old('passengers.' . $passengerIndex . '.dob') }}" required
                                         class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                                 </div>
 
                                 <div class="flex flex-col gap-1.5">
                                     <label
                                         class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Kewarganegaraan</label>
-                                    <input type="text" name="passengers[{{ $i }}][nationality]"
-                                        value="{{ old('passengers.' . $i . '.nationality', 'Indonesia') }}" required
+                                    <input type="text" name="passengers[{{ $passengerIndex }}][nationality]"
+                                        value="{{ old('passengers.' . $passengerIndex . '.nationality', 'Indonesia') }}"
+                                        required
                                         class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                                 </div>
 
                                 <div class="md:col-span-2 flex flex-col gap-1.5">
                                     <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">No. HP
                                         Hubungan Darurat (Opsional)</label>
-                                    <input type="text" name="passengers[{{ $i }}][phone_emergency]"
-                                        value="{{ old('passengers.' . $i . '.phone_emergency') }}"
+                                    <input type="text" name="passengers[{{ $passengerIndex }}][phone_emergency]"
+                                        value="{{ old('passengers.' . $passengerIndex . '.phone_emergency') }}"
                                         class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                                 </div>
                             </div>
                         </div>
+                        @php $passengerIndex++; @endphp
+                    @endfor
+
+                    @for($i = 0; $i < $children; $i++)
+                        <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex flex-col gap-5">
+                            <div class="flex items-center justify-between border-b border-slate-50 pb-3.5">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="user" class="w-4 h-4 text-slate-400"></i>
+                                    <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">Data Penumpang
+                                        #{{ $passengerIndex + 1 }}</h2>
+                                </div>
+                                <span
+                                    class="text-[9px] font-bold uppercase tracking-wider bg-amber-50 text-amber-600 border border-amber-100/60 px-2.5 py-1 rounded-md">
+                                    Manifes Anak (2-11 Thn)
+                                </span>
+                            </div>
+                            <input type="hidden" name="passengers[{{ $passengerIndex }}][type]" value="child">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="md:col-span-2 flex flex-col gap-1.5">
+                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nama
+                                        Lengkap (Sesuai Paspor / KTP)</label>
+                                    <input type="text" name="passengers[{{ $passengerIndex }}][full_name]"
+                                        value="{{ old('passengers.' . $passengerIndex . '.full_name') }}" required
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
+                                </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nomor
+                                        NIK KTP</label>
+                                    <input type="text" name="passengers[{{ $passengerIndex }}][ktp_number]"
+                                        value="{{ old('passengers.' . $passengerIndex . '.ktp_number') }}" required
+                                        placeholder="Masukkan 16 digit NIK"
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-bold font-mono tracking-wider outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
+                                </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nomor
+                                        Paspor (Passport Number)</label>
+                                    <input type="text" name="passengers[{{ $passengerIndex }}][passport_number]"
+                                        value="{{ old('passengers.' . $passengerIndex . '.passport_number') }}" required
+                                        placeholder="Contoh: AXXXXXX"
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-bold font-mono tracking-wider outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
+                                </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                    <label
+                                        class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1 flex items-center gap-1">
+                                        <i data-lucide="image" class="w-3 h-3 text-slate-400"></i> Unggah Foto KTP
+                                    </label>
+                                    <input type="file" name="passengers[{{ $passengerIndex }}][ktp_file]" required
+                                        accept=".jpg,.jpeg,.png,.pdf"
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2 text-xs font-semibold file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-950 file:text-white file:cursor-pointer hover:file:bg-slate-800 transition">
+                                    <p class="text-[10px] text-slate-400">
+                                        Format JPG atau PNG • Maksimal 5 MB
+                                    </p>
+
+                                    <p class="text-[10px] text-amber-600 mt-1">
+                                        Jika ukuran file lebih dari 5 MB, silakan kompres terlebih dahulu agar proses upload
+                                        lebih cepat.
+                                    </p>
+                                    <p class="mt-2 text-xs text-emerald-600 hidden" id="ktp-preview-{{ $passengerIndex }}">
+                                    </p>
+                                </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                    <label
+                                        class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1 flex items-center gap-1">
+                                        <i data-lucide="file-text" class="w-3 h-3 text-slate-400"></i> Unggah Foto Halaman
+                                        Depan Paspor
+                                    </label>
+                                    <input type="file" name="passengers[{{ $passengerIndex }}][passport_file]" required
+                                        accept=".jpg,.jpeg,.png,.pdf"
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2 text-xs font-semibold file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-950 file:text-white file:cursor-pointer hover:file:bg-slate-800 transition">
+                                    <p class="text-[10px] text-slate-400">
+                                        Format JPG atau PNG • Maksimal 5 MB
+                                    </p>
+
+                                    <p class="text-[10px] text-amber-600 mt-1">
+                                        Jika ukuran file lebih dari 5 MB, silakan kompres terlebih dahulu agar proses upload
+                                        lebih cepat.
+                                    </p>
+                                    <p class="mt-2 text-xs text-emerald-600 hidden"
+                                        id="passport-preview-{{ $passengerIndex }}">
+                                    </p>
+                                </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                    <label
+                                        class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Tanggal
+                                        Lahir</label>
+                                    <input type="date" name="passengers[{{ $passengerIndex }}][dob]"
+                                        value="{{ old('passengers.' . $passengerIndex . '.dob') }}" required
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
+                                </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                    <label
+                                        class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Kewarganegaraan</label>
+                                    <input type="text" name="passengers[{{ $passengerIndex }}][nationality]"
+                                        value="{{ old('passengers.' . $passengerIndex . '.nationality', 'Indonesia') }}"
+                                        required
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
+                                </div>
+
+                                <div class="md:col-span-2 flex flex-col gap-1.5">
+                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">No. HP
+                                        Hubungan Darurat (Opsional)</label>
+                                    <input type="text" name="passengers[{{ $passengerIndex }}][phone_emergency]"
+                                        value="{{ old('passengers.' . $passengerIndex . '.phone_emergency') }}"
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
+                                </div>
+                            </div>
+                        </div>
+                        @php $passengerIndex++; @endphp
+                    @endfor
+
+                    @for($i = 0; $i < $infants; $i++)
+                        <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex flex-col gap-5">
+                            <div class="flex items-center justify-between border-b border-slate-50 pb-3.5">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="baby" class="w-4 h-4 text-slate-400"></i>
+                                    <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">Data Penumpang
+                                        #{{ $passengerIndex + 1 }}</h2>
+                                </div>
+                                <span
+                                    class="text-[9px] font-bold uppercase tracking-wider bg-purple-50 text-purple-600 border border-purple-100/60 px-2.5 py-1 rounded-md">
+                                    Manifes Bayi (< 2 Thn) </span>
+                            </div>
+                            <input type="hidden" name="passengers[{{ $passengerIndex }}][type]" value="infant">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="md:col-span-2 flex flex-col gap-1.5">
+                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nama
+                                        Lengkap (Sesuai Paspor / KTP)</label>
+                                    <input type="text" name="passengers[{{ $passengerIndex }}][full_name]"
+                                        value="{{ old('passengers.' . $passengerIndex . '.full_name') }}" required
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
+                                </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nomor
+                                        NIK KTP</label>
+                                    <input type="text" name="passengers[{{ $passengerIndex }}][ktp_number]"
+                                        value="{{ old('passengers.' . $passengerIndex . '.ktp_number') }}" required
+                                        placeholder="Masukkan 16 digit NIK"
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-bold font-mono tracking-wider outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
+                                </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nomor
+                                        Paspor (Passport Number)</label>
+                                    <input type="text" name="passengers[{{ $passengerIndex }}][passport_number]"
+                                        value="{{ old('passengers.' . $passengerIndex . '.passport_number') }}" required
+                                        placeholder="Contoh: AXXXXXX"
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-bold font-mono tracking-wider outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
+                                </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                    <label
+                                        class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1 flex items-center gap-1">
+                                        <i data-lucide="image" class="w-3 h-3 text-slate-400"></i> Unggah Foto KTP
+                                    </label>
+                                    <input type="file" name="passengers[{{ $passengerIndex }}][ktp_file]" required
+                                        accept=".jpg,.jpeg,.png,.pdf"
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2 text-xs font-semibold file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-950 file:text-white file:cursor-pointer hover:file:bg-slate-800 transition">
+                                    <p class="text-[10px] text-slate-400">
+                                        Format JPG atau PNG • Maksimal 5 MB
+                                    </p>
+
+                                    <p class="text-[10px] text-amber-600 mt-1">
+                                        Jika ukuran file lebih dari 5 MB, silakan kompres terlebih dahulu agar proses upload
+                                        lebih cepat.
+                                    </p>
+                                    <p class="mt-2 text-xs text-emerald-600 hidden" id="ktp-preview-{{ $passengerIndex }}">
+                                    </p>
+                                </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                    <label
+                                        class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1 flex items-center gap-1">
+                                        <i data-lucide="file-text" class="w-3 h-3 text-slate-400"></i> Unggah Foto Halaman
+                                        Depan Paspor
+                                    </label>
+                                    <input type="file" name="passengers[{{ $passengerIndex }}][passport_file]" required
+                                        accept=".jpg,.jpeg,.png,.pdf"
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2 text-xs font-semibold file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-950 file:text-white file:cursor-pointer hover:file:bg-slate-800 transition">
+                                    <p class="text-[10px] text-slate-400">
+                                        Format JPG atau PNG • Maksimal 5 MB
+                                    </p>
+
+                                    <p class="text-[10px] text-amber-600 mt-1">
+                                        Jika ukuran file lebih dari 5 MB, silakan kompres terlebih dahulu agar proses upload
+                                        lebih cepat.
+                                    </p>
+                                    <p class="mt-2 text-xs text-emerald-600 hidden"
+                                        id="passport-preview-{{ $passengerIndex }}">
+                                    </p>
+                                </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                    <label
+                                        class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Tanggal
+                                        Lahir</label>
+                                    <input type="date" name="passengers[{{ $passengerIndex }}][dob]"
+                                        value="{{ old('passengers.' . $passengerIndex . '.dob') }}" required
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
+                                </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                    <label
+                                        class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Kewarganegaraan</label>
+                                    <input type="text" name="passengers[{{ $passengerIndex }}][nationality]"
+                                        value="{{ old('passengers.' . $passengerIndex . '.nationality', 'Indonesia') }}"
+                                        required
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
+                                </div>
+
+                                <div class="md:col-span-2 flex flex-col gap-1.5">
+                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">No. HP
+                                        Hubungan Darurat (Opsional)</label>
+                                    <input type="text" name="passengers[{{ $passengerIndex }}][phone_emergency]"
+                                        value="{{ old('passengers.' . $passengerIndex . '.phone_emergency') }}"
+                                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
+                                </div>
+                            </div>
+                        </div>
+                        @php $passengerIndex++; @endphp
                     @endfor
 
                     <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm flex items-start gap-3">
@@ -251,148 +488,145 @@
                         <h3 class="text-sm font-extrabold text-slate-900 tracking-tight">Rincian Penerbangan</h3>
                     </div>
 
-                    <div class="flex items-start gap-3 mb-5">
-
+                    <!-- ======= PENERBANGAN PERGI ======= -->
+                    <div class="mb-2">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pergi</span>
+                    </div>
+                    <div class="flex items-start gap-3 mb-4">
                         @if($flight->airline->logo_path)
                             <img src="{{ asset('storage/' . $flight->airline->logo_path) }}"
-                                class="w-12 h-12 object-contain border rounded-xl p-1 bg-white">
+                                class="w-10 h-10 object-contain border rounded-xl p-1 bg-white">
                         @endif
-
                         <div class="flex-1">
-
-                            <h3 class="font-bold text-base">
-                                {{ $flight->airline->name }}
-                            </h3>
-
-                            <p class="text-xs text-slate-400 font-semibold">
-                                {{ $flight->flight_number }}
-                                •
-                                {{ $flight->class }}
-                            </p>
-
+                            <h3 class="font-bold text-sm">{{ $flight->airline->name }}</h3>
+                            <p class="text-[11px] text-slate-400 font-semibold">{{ $flight->flight_number }} •
+                                {{ $flight->class }}</p>
                         </div>
-
                     </div>
 
-                    <div class="space-y-3 text-xs">
-
+                    <div class="space-y-3 text-xs mb-3">
                         <div class="flex justify-between">
-
                             <div>
-
                                 <div class="font-bold text-slate-900">
-                                    {{ \Carbon\Carbon::parse($flight->departure_time)->format('H:i') }}
-                                </div>
-
-                                <div class="text-slate-400">
-                                    {{ $flight->departureAirport->iata_code }}
-                                </div>
-
+                                    {{ \Carbon\Carbon::parse($flight->departure_time)->format('H:i') }}</div>
+                                <div class="text-slate-400">{{ $flight->departureAirport->iata_code }}</div>
                             </div>
-
                             <div class="text-center flex-1">
-
-                                <div class="text-[10px] text-slate-400">
-                                    Langsung
-                                </div>
-
+                                <div class="text-[10px] text-slate-400">Langsung</div>
                                 <div class="border-t border-dashed border-slate-300 mt-2"></div>
-
-                                <div class="text-[10px] text-slate-500 mt-1">
-                                    {{ $flight->estimated_duration['long'] }}
+                                <div class="text-[10px] text-slate-500 mt-1">{{ $flight->estimated_duration['long'] }}
                                 </div>
-
                             </div>
-
                             <div class="text-right">
-
                                 <div class="font-bold text-slate-900">
-                                    {{ \Carbon\Carbon::parse($flight->arrival_time)->format('H:i') }}
-                                </div>
-
-                                <div class="text-slate-400">
-                                    {{ $flight->arrivalAirport->iata_code }}
-                                </div>
-
+                                    {{ \Carbon\Carbon::parse($flight->arrival_time)->format('H:i') }}</div>
+                                <div class="text-slate-400">{{ $flight->arrivalAirport->iata_code }}</div>
                             </div>
-
                         </div>
-
                     </div>
 
-                    <div class="border-t border-slate-100 mt-4 pt-4 space-y-2 text-xs">
-
-                        <div class="flex justify-between">
-
-                            <span>Pesawat</span>
-
-                            <span class="font-semibold">
-                                {{ $flight->airplane_name }}
-                            </span>
-
+                    <div class="space-y-1.5 text-[11px] text-slate-500 mb-4">
+                        <div class="flex justify-between"><span>Pesawat</span><span
+                                class="font-semibold text-slate-700">{{ $flight->airplane_name ?? 'Pesawat Komersil' }}</span>
                         </div>
-
-                        <div class="flex justify-between">
-
-                            <span>Bagasi</span>
-
-                            <span class="font-semibold">
-                                {{ $flight->luggage_capacity }} kg
-                            </span>
-
+                        <div class="flex justify-between"><span>Kapasitas Bagasi</span><span
+                                class="font-semibold text-slate-700">{{ $flight->luggage_capacity ?? 20 }} kg</span>
                         </div>
-
                     </div>
 
+                    <!-- ======= PENERBANGAN PULANG (JIKA ADA) ======= -->
+                    @if(isset($returnFlight) && $returnFlight)
+                        <div class="border-t border-slate-100 pt-4 mb-2 mt-2">
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pulang</span>
+                        </div>
+                        <div class="flex items-start gap-3 mb-4">
+                            @if($returnFlight->airline->logo_path)
+                                <img src="{{ asset('storage/' . $returnFlight->airline->logo_path) }}"
+                                    class="w-10 h-10 object-contain border rounded-xl p-1 bg-white">
+                            @endif
+                            <div class="flex-1">
+                                <h3 class="font-bold text-sm">{{ $returnFlight->airline->name }}</h3>
+                                <p class="text-[11px] text-slate-400 font-semibold">{{ $returnFlight->flight_number }} •
+                                    {{ $returnFlight->class }}</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3 text-xs mb-3">
+                            <div class="flex justify-between">
+                                <div>
+                                    <div class="font-bold text-slate-900">
+                                        {{ \Carbon\Carbon::parse($returnFlight->departure_time)->format('H:i') }}</div>
+                                    <div class="text-slate-400">{{ $returnFlight->departureAirport->iata_code }}</div>
+                                </div>
+                                <div class="text-center flex-1">
+                                    <div class="text-[10px] text-slate-400">Langsung</div>
+                                    <div class="border-t border-dashed border-slate-300 mt-2"></div>
+                                    <div class="text-[10px] text-slate-500 mt-1">
+                                        {{ $returnFlight->estimated_duration['long'] }}</div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="font-bold text-slate-900">
+                                        {{ \Carbon\Carbon::parse($returnFlight->arrival_time)->format('H:i') }}</div>
+                                    <div class="text-slate-400">{{ $returnFlight->arrivalAirport->iata_code }}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5 text-[11px] text-slate-500 mb-4">
+                            <div class="flex justify-between"><span>Pesawat</span><span
+                                    class="font-semibold text-slate-700">{{ $returnFlight->airplane_name ?? 'Pesawat Komersil' }}</span>
+                            </div>
+                            <div class="flex justify-between"><span>Kapasitas Bagasi</span><span
+                                    class="font-semibold text-slate-700">{{ $returnFlight->luggage_capacity ?? 20 }}
+                                    kg</span></div>
+                        </div>
+                    @endif
+
+                    <!-- ======= RINGKASAN HARGA ======= -->
                     <div class="border-t border-slate-50 pt-4 flex flex-col gap-3 text-xs font-semibold text-slate-500">
                         <div class="space-y-1">
-
                             <div class="flex justify-between">
-
-                                <span>
-                                    Tarif Tiket
-                                    @if($tripType === 'round_trip') (Pergi Pulang) @endif
-                                </span>
-
-                                <span>
-                                    {{ $totalPassengers }} ×
-                                    @if($tripType === 'round_trip') 2 × @endif
-                                    IDR {{ number_format($flight->price, 0, ',', '.') }}
-                                </span>
-
+                                <span>Tarif Tiket Pergi ({{ $totalPassengers }} Org)</span>
+                                <span>IDR {{ number_format($flight->price * $totalPassengers, 0, ',', '.') }}</span>
                             </div>
 
-                            <div class="flex justify-between font-bold text-slate-900">
+                            @if(isset($returnFlight) && $returnFlight)
+                                <div class="flex justify-between">
+                                    <span>Tarif Tiket Pulang ({{ $totalPassengers }} Org)</span>
+                                    <span>IDR
+                                        {{ number_format($returnFlight->price * $totalPassengers, 0, ',', '.') }}</span>
+                                </div>
+                            @endif
 
+                            <div class="flex justify-between font-bold text-slate-900 pt-1">
                                 <span>Subtotal Tiket</span>
-
-                                <span>
-                                    IDR
-                                    {{ number_format($flight->price * $totalPassengers * ($tripType === 'round_trip' ? 2 : 1), 0, ',', '.') }}
-                                </span>
-
+                                <span>IDR
+                                    {{ number_format(($flight->price * $totalPassengers) + (isset($returnFlight) ? $returnFlight->price * $totalPassengers : 0), 0, ',', '.') }}</span>
                             </div>
-
                         </div>
+
                         <div class="flex flex-col gap-2 mt-4">
+                            @php
+                                // Tentukan pengali berdasarkan jenis tiket
+                                $tripMultiplier = (isset($returnFlight) && $returnFlight) ? 2 : 1;
+                            @endphp
+
                             <div class="flex justify-between text-slate-500">
                                 <span>Asuransi Travel (Full)</span>
-                                <span>{{ $hasInsurance ? $totalPassengers : 0 }} × IDR 75.000</span>
+                                <span>{{ $hasInsurance ? ($totalPassengers * $tripMultiplier) : 0 }} × IDR 75.000</span>
                             </div>
                             <div class="flex justify-between font-semibold mb-2">
                                 <span>Total Perlindungan</span>
-                                <span>IDR
-                                    {{ number_format($hasInsurance ? (75000 * $totalPassengers) : 0, 0, ',', '.') }}</span>
+                                <span>IDR {{ number_format($hasInsurance ? (75000 * $totalPassengers * $tripMultiplier) : 0, 0, ',', '.') }}</span>
                             </div>
 
                             <div class="flex justify-between text-slate-500 border-t border-slate-100/60 pt-2 mt-1">
-                                <span>Kapasitas Ekstra Bagasi 5KG</span>
-                                <span>{{ $hasBaggage ? $totalPassengers : 0 }} × IDR 150.000</span>
+                                <span>Kapasitas Ekstra Bagasi</span>
+                                <span>{{ $hasBaggage ? ($totalPassengers * $tripMultiplier) : 0 }} × IDR 150.000</span>
                             </div>
                             <div class="flex justify-between font-semibold">
                                 <span>Total Ekstra Bagasi</span>
-                                <span class="text-slate-900 font-bold">IDR
-                                    {{ number_format($hasBaggage ? (150000 * $totalPassengers) : 0, 0, ',', '.') }}</span>
+                                <span class="text-slate-900 font-bold">IDR {{ number_format($hasBaggage ? (150000 * $totalPassengers * $tripMultiplier) : 0, 0, ',', '.') }}</span>
                             </div>
                         </div>
 

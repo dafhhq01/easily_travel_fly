@@ -102,10 +102,18 @@
                                 class="font-mono font-bold text-[11px] bg-slate-100 text-slate-700 border border-slate-200/40 px-2.5 py-0.5 rounded-md tracking-wider">
                                 {{ $booking->booking_code }}
                             </span>
-                            <span class="text-[11px] text-slate-400 font-bold tracking-wide flex items-center gap-1">
-                                <i data-lucide="calendar" class="w-3 h-3"></i>
-                                {{ \Carbon\Carbon::parse($booking->created_at)->translatedFormat('d M Y, H:i') }}
-                            </span>
+
+                            @if($booking->trip_type == 'round_trip')
+                                <span
+                                    class="flex items-center gap-1 font-bold text-[10px] bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-md border border-indigo-100/50 uppercase tracking-wider">
+                                    <i data-lucide="refresh-cw" class="w-3 h-3"></i> Pulang Pergi
+                                </span>
+                            @else
+                                <span
+                                    class="flex items-center gap-1 font-bold text-[10px] bg-slate-50 text-slate-600 px-2.5 py-0.5 rounded-md border border-slate-200/50 uppercase tracking-wider">
+                                    <i data-lucide="arrow-right" class="w-3 h-3"></i> Sekali Jalan
+                                </span>
+                            @endif
                         </div>
 
                         <div>
@@ -120,6 +128,11 @@
                                 {{ $booking->flight->arrivalAirport->city_name }}
                                 ({{ $booking->flight->arrivalAirport->iata_code }})
                             </div>
+
+                            <div class="mt-1 flex items-center gap-1 text-[11px] text-slate-400 font-semibold">
+                                <i data-lucide="calendar" class="w-3 h-3"></i>
+                                {{ \Carbon\Carbon::parse($booking->created_at)->translatedFormat('d M Y') }}
+                            </div>
                         </div>
 
                         <div
@@ -132,48 +145,12 @@
 
                     <div
                         class="flex flex-col items-end gap-3 w-full md:w-auto border-t md:border-t-0 border-slate-100 pt-4 md:pt-0">
+                        <a href="{{ route('booking.show', $booking->id) }}"
+                            class="w-full md:w-auto bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-5 py-3 rounded-xl text-center transition tracking-wide shadow-xs flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
+                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                            <span>Lihat Detail Pesanan</span>
+                        </a>
 
-                        <span class="px-3 py-1 rounded-full text-[9px] font-extrabold uppercase tracking-widest text-center whitespace-nowrap
-                                        {{ $booking->order_status == 'Paid' || $booking->order_status == 'Processing' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200/50' : '' }}
-                                        {{ $booking->order_status == 'Pending Payment' ? 'bg-amber-50 text-amber-600 border border-amber-200/50' : '' }}
-                                        {{ $booking->order_status == 'Ticket Uploaded' ? 'bg-purple-50 text-purple-600 border border-purple-200/50' : '' }}
-                                        {{ $booking->order_status == 'Cancelled' ? 'bg-rose-50 text-rose-600 border border-rose-200/50' : '' }}
-                                        {{ $booking->order_status == 'Completed' ? 'bg-slate-100 text-slate-600 border border-slate-200/50' : '' }}
-                                    ">
-                            @if($booking->order_status == 'Ticket Uploaded') Tiket Tersedia
-                            @elseif($booking->order_status == 'Pending Payment') Menunggu Pembayaran
-                            @elseif($booking->order_status == 'Paid') Berhasil Dibayar
-                            @elseif($booking->order_status == 'Processing') Sedang Diproses
-                            @elseif($booking->order_status == 'Cancelled') Dibatalkan
-                            @elseif($booking->order_status == 'Completed') Selesai
-                            @else {{ $booking->order_status }}
-                            @endif
-                        </span>
-
-                        @if($booking->order_status == 'Pending Payment')
-                            <a href="{{ route('checkout.review', $booking->id) }}"
-                                class="w-full md:w-auto bg-red-500 hover:bg-red-600 text-white font-bold text-xs px-5 py-3 rounded-xl text-center transition tracking-wide shadow-sm flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
-                                <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
-                                <span>Selesaikan Pembayaran</span>
-                            </a>
-                        @elseif($booking->order_status == 'Ticket Uploaded' && $booking->ticket_file_path)
-                            <a href="{{ asset('storage/' . $booking->ticket_file_path) }}" target="_blank"
-                                class="w-full md:w-auto bg-slate-950 hover:bg-slate-800 text-white font-bold text-xs px-5 py-3 rounded-xl text-center transition tracking-wide shadow-sm flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
-                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                                <span>Unduh E-Ticket (PDF)</span>
-                            </a>
-                        @elseif($booking->order_status == 'Cancelled')
-                            <button disabled
-                                class="w-full md:w-auto bg-slate-50 text-rose-400 border border-slate-200/60 font-bold text-xs px-5 py-3 rounded-xl text-center cursor-not-allowed">
-                                <span>Tiket Tidak Berlaku</span>
-                            </button>
-                        @else
-                            <button disabled
-                                class="w-full md:w-auto bg-slate-50 text-slate-400 border border-slate-200/60 font-bold text-xs px-5 py-3 rounded-xl text-center cursor-not-allowed flex items-center justify-center gap-1.5">
-                                <i data-lucide="loader" class="w-3.5 h-3.5 animate-spin text-slate-300"></i>
-                                <span>Sedang Diproses...</span>
-                            </button>
-                        @endif
                     </div>
 
                 </div>

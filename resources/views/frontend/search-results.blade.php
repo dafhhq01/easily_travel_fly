@@ -172,11 +172,12 @@
             <div class="flex flex-wrap items-center gap-2 text-[10px] md:text-xs font-bold">
                 <span
                     class="bg-slate-50 border border-slate-200 text-slate-600 px-3.5 py-1.5 rounded-full flex items-center gap-1.5">
-                    <i data-lucide="users" class="w-3.5 h-3.5 text-slate-400"></i> {{ $totalPassengers }} Penumpang
+                    <i data-lucide="users" class="w-3.5 h-3.5 text-slate-400"></i>
+                    {{ $adults + $children + $infants }} Penumpang ({{ $flightClass }})
                 </span>
                 <span
-                    class="bg-red-500 text-white px-4 py-2 rounded-full uppercase tracking-wider shadow-xs shadow-red-500/10">
-                    {{ str_replace('_', ' ', $tripType) }}
+                    class="{{ isset($isReturnFlight) && $isReturnFlight ? 'bg-blue-500 shadow-blue-500/10' : 'bg-red-500 shadow-red-500/10' }} text-white px-4 py-2 rounded-full uppercase tracking-wider shadow-xs">
+                    {{ (isset($isReturnFlight) && $isReturnFlight) ? 'MEMILIH KEPULANGAN' : ($tripType == 'round_trip' ? 'MEMILIH KEBERANGKATAN' : 'SEKALI JALAN') }}
                 </span>
             </div>
         </header>
@@ -185,9 +186,11 @@
 
             <section class="w-full bg-white border border-slate-100 rounded-2xl p-4 md:p-5 shadow-xs">
                 <div class="flex items-center gap-2 mb-3.5 pb-2 border-b border-slate-50">
-                    <i data-lucide="calendar-days" class="w-4 h-4 text-red-500"></i>
-                    <h2 class="text-xs font-extrabold text-slate-900 tracking-tight uppercase">Pilih Tanggal
-                        Keberangkatan</h2>
+                    <i data-lucide="calendar-days"
+                        class="w-4 h-4 {{ isset($isReturnFlight) && $isReturnFlight ? 'text-blue-500' : 'text-red-500' }}"></i>
+                    <h2 class="text-xs font-extrabold text-slate-900 tracking-tight uppercase">
+                        Pilih Tanggal {{ (isset($isReturnFlight) && $isReturnFlight) ? 'Kepulangan' : 'Keberangkatan' }}
+                    </h2>
                 </div>
 
                 <div class="relative group">
@@ -201,9 +204,13 @@
                     <div
                         class="flex items-center gap-2.5 overflow-x-auto pb-2 scrollbar-none snap-x md:grid md:grid-cols-7 md:gap-3">
                         @foreach($dateTabs as $tab)
-                            <a href="?departure_airport_id={{ request('departure_airport_id') }}&arrival_airport_id={{ request('arrival_airport_id') }}&departure_date={{ request('departure_date') }}&date={{ $tab['date_string'] }}&total_passengers={{ $totalPassengers }}&trip_type={{ $tripType }}"
+                            <a href="{{ request()->fullUrlWithQuery([
+                                'departure_date' => $tab['date_string'], 
+                                'date' => $tab['date_string'], 
+                                'return_date' => (isset($isReturnFlight) && $isReturnFlight) ? $tab['date_string'] : request('return_date')
+                                ]) }}"
                                 class="flex flex-col items-center justify-center min-w-[72px] sm:min-w-[85px] md:min-w-0 w-full py-3 rounded-xl border transition-all duration-150 snap-start active:scale-95 cursor-pointer
-                                                    {{ $tab['is_active'] ? 'bg-slate-950 text-white border-slate-950 font-bold shadow-xs' : 'bg-slate-50 border-slate-200/60 text-slate-600 hover:bg-white hover:border-slate-900' }}">
+                                                                                {{ $tab['is_active'] ? 'bg-slate-950 text-white border-slate-950 font-bold shadow-xs' : 'bg-slate-50 border-slate-200/60 text-slate-600 hover:bg-white hover:border-slate-900' }}">
                                 <span
                                     class="text-[9px] uppercase tracking-wider opacity-70 font-bold">{{ $tab['day_name'] }}</span>
                                 <span class="text-base font-extrabold tracking-tight mt-0.5">{{ $tab['day_number'] }}</span>
@@ -310,11 +317,11 @@
                                     class="flex items-center md:flex-col justify-between md:justify-center md:items-end gap-3 border-t md:border-t-0 border-slate-100 pt-4 md:pt-0">
                                     <div class="md:text-right">
                                         <span class="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">
-                                            Harga per orang @if($tripType === 'round_trip') (PP) @endif
+                                            Harga per org
+                                            {{ (isset($isReturnFlight) && $isReturnFlight) ? '(Pulang)' : '(Pergi)' }}
                                         </span>
                                         <span class="text-lg font-extrabold text-slate-950 font-mono tracking-tight">
-                                            IDR
-                                            {{ number_format($flight->price * ($tripType === 'round_trip' ? 2 : 1), 0, ',', '.') }}
+                                            IDR {{ number_format($flight->price, 0, ',', '.') }}
                                         </span>
                                     </div>
                                     <div class="flex items-center gap-2">
@@ -323,11 +330,35 @@
                                             <i data-lucide="chevron-down"
                                                 class="w-4 h-4 transition-transform duration-200 btn-icon"></i>
                                         </button>
-                                        <a href="{{ route('flights.show', $flight->id) }}?total_passengers={{ $totalPassengers }}&trip_type={{ $tripType }}"
-                                            class="bg-slate-950 hover:bg-red-500 border border-slate-950 hover:border-red-500 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all duration-200 shadow-xs flex items-center gap-1 active:scale-95 cursor-pointer">
-                                            <span>Pilih</span>
-                                            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-                                        </a>
+                                        @if($tripType === 'round_trip' && (!isset($isReturnFlight) || !$isReturnFlight))
+                                                                {{-- Tahap 1: Tombol untuk lanjut memilih kepulangan --}}
+                                                                <a href="{{ route('flights.search', array_merge(request()->query(), [
+                                                'departure_airport_id' => $arrivalAirport->id,
+                                                'arrival_airport_id' => $departureAirport->id,
+                                                'departure_date' => $returnDate,
+                                                'outbound_id' => $flight->id,
+                                                'date' => $returnDate
+                                            ])) }}"
+                                                                    class="bg-slate-950 hover:bg-blue-600 border border-slate-950 hover:border-blue-600 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all duration-200 shadow-xs flex items-center gap-1 active:scale-95 cursor-pointer">
+                                                                    <span>Pilih Pergi</span>
+                                                                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                                                                </a>
+                                        @else
+                                            {{-- Tahap 2: Tombol untuk lanjut ke detail/checkout (One Way ATAU Selesai Pilih Pulang)
+                                            --}}
+                                            @php
+                                                $isReturn = isset($isReturnFlight) && $isReturnFlight;
+                                                $detailRouteId = $isReturn ? $outboundId : $flight->id;
+                                                $detailParams = array_merge(request()->query(), [
+                                                    'return_flight_id' => $isReturn ? $flight->id : null
+                                                ]);
+                                            @endphp
+                                            <a href="{{ route('flights.show', $detailRouteId) . '?' . http_build_query($detailParams) }}"
+                                                class="bg-slate-950 hover:bg-red-500 border border-slate-950 hover:border-red-500 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all duration-200 shadow-xs flex items-center gap-1 active:scale-95 cursor-pointer">
+                                                <span>{{ $isReturn ? 'Pilih Pulang' : 'Pilih' }}</span>
+                                                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                                            </a>
+                                        @endif
                                     </div>
                                 </div>
                             </div>
@@ -420,90 +451,98 @@
 
                 <div class="flex flex-col gap-3.5">
                     @forelse($catalogFlights as $cFlight)
-                        <div
-                            class="bg-slate-50/60 border border-slate-200/50 hover:border-red-500/40 rounded-xl p-4 md:p-5 transition-all duration-200 flex flex-col md:flex-row md:items-center justify-between gap-4 group hover:bg-white hover:shadow-xs">
-
-                            <div class="flex items-center gap-3.5 min-w-[200px]">
-                                @if($cFlight->airline->logo_path)
-                                    <img src="{{ asset('storage/' . $cFlight->airline->logo_path) }}" alt="Logo"
-                                        class="w-10 h-10 object-contain border border-slate-100 rounded-lg p-1 bg-white">
-                                @else
-                                    <div
-                                        class="w-10 h-10 bg-white border border-slate-200 rounded-lg flex items-center justify-center text-[9px] font-bold text-slate-400 uppercase tracking-wider font-mono">
-                                        {{ $cFlight->airline->iata_code ?? 'GA' }}
-                                    </div>
-                                @endif
-                                <div>
-                                    <h4 class="font-bold text-sm text-slate-900 group-hover:text-red-500 transition-colors">
-                                        {{ $cFlight->airline->name }}
-                                    </h4>
-                                    <p class="text-[11px] text-slate-400 font-medium mt-0.5 flex items-center gap-1.5">
-                                        <span
-                                            class="font-mono tracking-wider">{{ $cFlight->airline->iata_code ?? 'GA' }}-{{ $cFlight->id }}</span>
-                                        <span class="w-1 h-1 rounded-full bg-slate-300"></span>
-                                        <span
-                                            class="text-red-500 font-bold bg-red-50 px-1.5 py-0.5 rounded text-[9px] uppercase">{{ $cFlight->class }}</span>
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div class="flex items-center justify-between md:justify-start gap-4 md:gap-10 flex-grow px-1">
-                                <div class="text-left">
-                                    <span
-                                        class="block font-extrabold text-sm md:text-base text-slate-950 font-mono tracking-tight">
-                                        {{ \Carbon\Carbon::parse($cFlight->departure_time)->format('H:i') }}
-                                    </span>
-                                    <span class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">
-                                        {{ $cFlight->departureAirport->city_name }}
-                                        ({{ $cFlight->departureAirport->iata_code }})
-                                    </span>
-                                </div>
-
-                                <div class="flex flex-col items-center flex-grow max-w-[100px] md:max-w-[120px]">
-                                    <span
-                                        class="text-[8px] text-slate-400 font-bold tracking-widest uppercase">Langsung</span>
-                                    <div class="w-full h-[1.5px] bg-slate-200/80 my-1 relative">
                                         <div
-                                            class="w-1.5 h-1.5 bg-slate-400 border border-white rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                                            class="bg-slate-50/60 border border-slate-200/50 hover:border-red-500/40 rounded-xl p-4 md:p-5 transition-all duration-200 flex flex-col md:flex-row md:items-center justify-between gap-4 group hover:bg-white hover:shadow-xs">
+
+                                            <div class="flex items-center gap-3.5 min-w-[200px]">
+                                                @if($cFlight->airline->logo_path)
+                                                    <img src="{{ asset('storage/' . $cFlight->airline->logo_path) }}" alt="Logo"
+                                                        class="w-10 h-10 object-contain border border-slate-100 rounded-lg p-1 bg-white">
+                                                @else
+                                                    <div
+                                                        class="w-10 h-10 bg-white border border-slate-200 rounded-lg flex items-center justify-center text-[9px] font-bold text-slate-400 uppercase tracking-wider font-mono">
+                                                        {{ $cFlight->airline->iata_code ?? 'GA' }}
+                                                    </div>
+                                                @endif
+                                                <div>
+                                                    <h4 class="font-bold text-sm text-slate-900 group-hover:text-red-500 transition-colors">
+                                                        {{ $cFlight->airline->name }}
+                                                    </h4>
+                                                    <p class="text-[11px] text-slate-400 font-medium mt-0.5 flex items-center gap-1.5">
+                                                        <span
+                                                            class="font-mono tracking-wider">{{ $cFlight->airline->iata_code ?? 'GA' }}-{{ $cFlight->id }}</span>
+                                                        <span class="w-1 h-1 rounded-full bg-slate-300"></span>
+                                                        <span
+                                                            class="text-red-500 font-bold bg-red-50 px-1.5 py-0.5 rounded text-[9px] uppercase">{{ $cFlight->class }}</span>
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div class="flex items-center justify-between md:justify-start gap-4 md:gap-10 flex-grow px-1">
+                                                <div class="text-left">
+                                                    <span
+                                                        class="block font-extrabold text-sm md:text-base text-slate-950 font-mono tracking-tight">
+                                                        {{ \Carbon\Carbon::parse($cFlight->departure_time)->format('H:i') }}
+                                                    </span>
+                                                    <span class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">
+                                                        {{ $cFlight->departureAirport->city_name }}
+                                                        ({{ $cFlight->departureAirport->iata_code }})
+                                                    </span>
+                                                </div>
+
+                                                <div class="flex flex-col items-center flex-grow max-w-[100px] md:max-w-[120px]">
+                                                    <span
+                                                        class="text-[8px] text-slate-400 font-bold tracking-widest uppercase">Langsung</span>
+                                                    <div class="w-full h-[1.5px] bg-slate-200/80 my-1 relative">
+                                                        <div
+                                                            class="w-1.5 h-1.5 bg-slate-400 border border-white rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                                                        </div>
+                                                    </div>
+                                                    <span class="text-[10px] text-slate-400 font-semibold tracking-wide">
+                                                        {{ \Carbon\Carbon::parse($cFlight->departure_time)->translatedFormat('d M') }}
+                                                    </span>
+                                                </div>
+
+                                                <div class="text-right">
+                                                    <span
+                                                        class="block font-extrabold text-sm md:text-base text-slate-950 font-mono tracking-tight">
+                                                        {{ \Carbon\Carbon::parse($cFlight->arrival_time)->format('H:i') }}
+                                                    </span>
+                                                    <span class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">
+                                                        {{ $cFlight->arrivalAirport->city_name }}
+                                                        ({{ $cFlight->arrivalAirport->iata_code }})
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            <div
+                                                class="flex items-center justify-between md:justify-end gap-4 border-t md:border-t-0 border-slate-200/50 pt-3 md:pt-0">
+                                                <div class="md:text-right">
+                                                    <span class="text-[9px] font-bold text-slate-400 block uppercase tracking-wider">
+                                                        Mulai Dari / org
+                                                        {{ (isset($isReturnFlight) && $isReturnFlight) ? '(Pulang)' : '(Pergi)' }}
+                                                    </span>
+                                                    <span
+                                                        class="text-sm md:text-base font-extrabold text-slate-950 font-mono tracking-tight">
+                                                        IDR {{ number_format($cFlight->price, 0, ',', '.') }}
+                                                    </span>
+                                                </div>
+                                                <a href="{{ route('flights.search', array_merge(request()->query(), [
+                                                    'departure_airport_id' => $cFlight->departure_airport_id,
+                                                    'arrival_airport_id' => $cFlight->arrival_airport_id,
+                                                    'departure_date' => \Carbon\Carbon::parse($cFlight->departure_time)->format('Y-m-d'),
+                                                    'date' => \Carbon\Carbon::parse($cFlight->departure_time)->format('Y-m-d'),
+                                                    'return_date' => (isset($isReturnFlight) && $isReturnFlight) ? \Carbon\Carbon::parse($cFlight->departure_time)->format('Y-m-d') : request('return_date'),
+                                                    'flight_class' => $cFlight->class,
+                                                    'trip_type' => request()->input('trip_type', 'one_way')
+                                                ])) }}"
+                                                    class="bg-white hover:bg-slate-950 border border-slate-200 hover:border-slate-950 text-slate-800 hover:text-white text-xs font-bold px-4 py-2 rounded-xl transition-all duration-200 shadow-2xs flex items-center gap-0.5 active:scale-95 cursor-pointer">
+                                                    <span>Lihat</span>
+                                                    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                                                </a>
+                                            </div>
+
                                         </div>
-                                    </div>
-                                    <span class="text-[10px] text-slate-400 font-semibold tracking-wide">
-                                        {{ \Carbon\Carbon::parse($cFlight->departure_time)->translatedFormat('d M') }}
-                                    </span>
-                                </div>
-
-                                <div class="text-right">
-                                    <span
-                                        class="block font-extrabold text-sm md:text-base text-slate-950 font-mono tracking-tight">
-                                        {{ \Carbon\Carbon::parse($cFlight->arrival_time)->format('H:i') }}
-                                    </span>
-                                    <span class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">
-                                        {{ $cFlight->arrivalAirport->city_name }}
-                                        ({{ $cFlight->arrivalAirport->iata_code }})
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div
-                                class="flex items-center justify-between md:justify-end gap-4 border-t md:border-t-0 border-slate-200/50 pt-3 md:pt-0">
-                                <div class="md:text-right">
-                                    <span class="text-[9px] font-bold text-slate-400 block uppercase tracking-wider">
-                                        Mulai Dari @if($tripType === 'round_trip') (PP) @endif
-                                    </span>
-                                    <span
-                                        class="text-sm md:text-base font-extrabold text-slate-950 font-mono tracking-tight">
-                                        IDR
-                                        {{ number_format($cFlight->price * ($tripType === 'round_trip' ? 2 : 1), 0, ',', '.') }}
-                                    </span>
-                                </div>
-                                <a href="?departure_airport_id={{ $cFlight->departure_airport_id }}&arrival_airport_id={{ $cFlight->arrival_airport_id }}&departure_date={{ \Carbon\Carbon::parse($cFlight->departure_time)->format('Y-m-d') }}&total_passengers={{ $totalPassengers }}&trip_type={{ $tripType }}"
-                                    class="bg-white hover:bg-slate-950 border border-slate-200 hover:border-slate-950 text-slate-800 hover:text-white text-xs font-bold px-4 py-2 rounded-xl transition-all duration-200 shadow-2xs flex items-center gap-0.5 active:scale-95 cursor-pointer">
-                                    <span>Lihat</span>
-                                    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-                                </a>
-                            </div>
-
-                        </div>
                     @empty
                         <div
                             class="text-center py-10 bg-slate-50 border border-dashed border-slate-200 rounded-xl text-slate-400 text-xs font-semibold">

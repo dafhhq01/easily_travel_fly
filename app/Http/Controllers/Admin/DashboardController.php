@@ -51,7 +51,7 @@ class DashboardController extends Controller
             'paid_orders'     => $bookings->whereIn('order_status', ['Paid', 'Processing', 'Ticket Uploaded', 'Completed'])->count(),
         ];
 
-        return view('admin.dashboard', compact('bookings', 'stats', 'greeting', 'icon','color'));
+        return view('admin.dashboard', compact('bookings', 'stats', 'greeting', 'icon', 'color'));
     }
 
     /**
@@ -59,8 +59,17 @@ class DashboardController extends Controller
      */
     public function show($id)
     {
-        $booking = Booking::with(['user', 'flight.airline', 'flight.departureAirport', 'flight.arrivalAirport', 'passengers'])
-            ->findOrFail($id);
+        $booking = Booking::with([
+            'user',
+            'flight.airline',
+            'flight.departureAirport',
+            'flight.arrivalAirport',
+            // Tambahkan relasi returnFlight di bawah ini agar data kepulangan ikut terbawa
+            'returnFlight.airline',
+            'returnFlight.departureAirport',
+            'returnFlight.arrivalAirport',
+            'passengers'
+        ])->findOrFail($id);
 
         return view('admin.order-detail', compact('booking'));
     }

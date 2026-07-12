@@ -8,8 +8,12 @@
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://npmcdn.com/flatpickr/dist/l10n/id.js"></script>
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
@@ -53,11 +57,13 @@
         /* PERBAIKAN WARNA TEKS LOGO & UTAMA */
         .nav-scrolled .nav-text,
         .nav-scrolled .nav-text span {
-            color: #0f172a !important; /* slate-900 */
+            color: #0f172a !important;
+            /* slate-900 */
         }
 
         .nav-scrolled .nav-icon {
-            color: #ef4444 !important; /* red-500 */
+            color: #ef4444 !important;
+            /* red-500 */
         }
 
         /* PERBAIKAN TOMBOL SEBELUM LOGIN */
@@ -66,6 +72,7 @@
             border-color: #e2e8f0 !important;
             color: #334155 !important;
         }
+
         .nav-scrolled .btn-masuk:hover {
             background: #0f172a !important;
             color: #ffffff !important;
@@ -78,6 +85,7 @@
             border-color: #e2e8f0 !important;
             color: #334155 !important;
         }
+
         .nav-scrolled .btn-dashboard:hover {
             background: #0f172a !important;
             color: #ffffff !important;
@@ -95,8 +103,15 @@
             padding: 0;
             width: 100%;
             height: 100%;
-            overflow: hidden;
+            overflow-y: hidden;
+            overscroll-behavior: none;
+            scroll-behavior: smooth;
         }
+
+        /* #scroll-container {
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
+        } */
     </style>
 </head>
 
@@ -116,7 +131,8 @@
         <div class="w-full max-w-7xl mx-auto px-4 md:px-12 flex items-center justify-between">
             <a href="{{ route('home') }}"
                 class="text-base md:text-xl font-extrabold tracking-tight text-white flex items-center gap-1.5 md:gap-2 transition-colors duration-300 nav-text">
-                <i data-lucide="plane-takeoff" class="w-4 h-4 md:w-5 md:h-5 text-red-500 transition-colors duration-300 nav-icon"></i>
+                <i data-lucide="plane-takeoff"
+                    class="w-4 h-4 md:w-5 md:h-5 text-red-500 transition-colors duration-300 nav-icon"></i>
                 <span>Easily Travel Fly</span>
             </a>
 
@@ -142,166 +158,362 @@
         </div>
     </nav>
 
-    <div class="relative z-10 w-full h-screen overflow-y-auto">
-        
-        <div class="w-full min-h-screen flex flex-col justify-between pt-16 md:pt-20 pb-12 flex-shrink-0">
-            
-            <header class="max-w-4xl mx-auto text-center pt-6 md:pt-12 pb-4 px-6 flex-shrink-0">
-                <h1 class="text-3xl md:text-6xl font-semibold tracking-tight text-white mb-3 md:mb-5 leading-tight">
+    <div id="scroll-container" class="relative z-10 w-full h-screen overflow-y-auto">
+
+        <!-- Wrapper Hero -->
+        <div class="w-full h-screen flex flex-col justify-center items-center px-4 md:px-6 relative z-10">
+            <header class="max-w-4xl mx-auto text-center">
+
+                <!-- Tag Label -->
+                <span
+                    class="px-3 py-1 md:px-4 md:py-1.5 rounded-full bg-white/10 text-white/90 text-[10px] md:text-xs font-semibold border border-white/20 mb-4 md:mb-6 inline-block backdrop-blur-md">
+                    Premium Flight Booking
+                </span>
+
+                <!-- Heading: Dikecilkan untuk mobile agar tidak menumpuk -->
+                <h1
+                    class="text-3xl sm:text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight text-white mb-4 md:mb-6 leading-tight">
                     Terbang Lebih Berkelas.<br class="hidden md:block"> Nikmati Harga Tiket Terbaik.
                 </h1>
-                <p class="text-sm md:text-lg text-white/80 max-w-xl mx-auto font-normal drop-shadow-xs">
-                    Platform katalog tiket pesawat dengan penawaran harga terbaik, proteksi penuh, dan transparansi tanpa biaya tersembunyi.
+
+                <!-- Paragraph: Ukuran font disesuaikan -->
+                <p
+                    class="text-sm md:text-lg text-white/70 max-w-xl md:max-w-2xl mx-auto font-normal mb-8 md:mb-10 px-2">
+                    Platform katalog tiket pesawat dengan penawaran harga terbaik, proteksi penuh, dan transparansi
+                    tanpa biaya tersembunyi.
                 </p>
-            </header>
 
-            <main class="max-w-6xl w-full mx-auto px-6 py-4 flex items-center justify-center">
-                <div class="glass-panel rounded-3xl p-5 md:p-8 shadow-2xl shadow-black/20 w-full">
-                    <form action="{{ route('flights.search') }}" method="GET" id="flightForm">
-
-                        <div class="flex flex-wrap items-center gap-4 mb-5">
-                            <div class="flex items-center gap-1 bg-black/20 p-1 rounded-full border border-white/10">
-                                <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-white px-4 py-2 rounded-full has-[:checked]:bg-white has-[:checked]:text-slate-950 transition-all duration-300">
-                                    <input type="radio" name="trip_type" value="one_way" checked class="hidden">
-                                    <span>Satu Arah</span>
-                                </label>
-                                <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-white/80 px-4 py-2 rounded-full has-[:checked]:bg-white has-[:checked]:text-slate-950 hover:text-white transition-all duration-300">
-                                    <input type="radio" name="trip_type" value="round_trip" class="hidden">
-                                    <span>Pulang Pergi</span>
-                                </label>
-                            </div>
-
-                            <div class="relative custom-dropdown">
-                                <input type="hidden" name="total_passengers" id="input_passengers" value="1">
-
-                                <div onclick="toggleDropdown(this)" class="flex items-center gap-2 bg-black/20 text-white border border-white/10 px-5 py-2.5 rounded-full text-xs font-semibold cursor-pointer transition-all hover:bg-black/30">
-                                    <i data-lucide="users" class="w-3.5 h-3.5 text-red-400"></i>
-                                    <span class="dropdown-label pr-4">1 Penumpang</span>
-                                    <i data-lucide="chevron-down" class="w-3 h-3 text-white/60 transition-transform duration-300 arrow-icon"></i>
-                                </div>
-
-                                <div class="dropdown-menu absolute left-0 mt-2 w-48 bg-slate-900/95 backdrop-blur-xl border border-white/20 rounded-2xl p-1.5 shadow-xl opacity-0 scale-95 pointer-events-none transition-all duration-200 z-50">
-                                    <div onclick="selectOption(this, '1', '1 Penumpang', 'input_passengers')" class="px-4 py-2 text-xs font-bold text-white rounded-xl hover:bg-white hover:text-slate-950 cursor-pointer transition-colors">1 Penumpang</div>
-                                    <div onclick="selectOption(this, '2', '2 Penumpang', 'input_passengers')" class="px-4 py-2 text-xs font-bold text-white rounded-xl hover:bg-white hover:text-slate-950 cursor-pointer transition-colors">2 Penumpang</div>
-                                    <div onclick="selectOption(this, '3', '3 Penumpang', 'input_passengers')" class="px-4 py-2 text-xs font-bold text-white rounded-xl hover:bg-white hover:text-slate-950 cursor-pointer transition-colors">3 Penumpang</div>
-                                    <div onclick="selectOption(this, '4', '4 Penumpang', 'input_passengers')" class="px-4 py-2 text-xs font-bold text-white rounded-xl hover:bg-white hover:text-slate-950 cursor-pointer transition-colors">4 Penumpang</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 bg-white/5 lg:bg-white/10 p-3 lg:p-2 rounded-2xl border border-white/10">
-                            <div class="lg:col-span-4 flex flex-col justify-center px-4 py-3 bg-white/10 rounded-xl border border-white/5 focus-within:bg-white/20 transition-all relative custom-dropdown">
-                                <input type="hidden" name="departure_airport_id" id="input_departure" required value="">
-                                <label class="text-[10px] font-bold text-white/70 uppercase tracking-wider flex items-center gap-1.5 mb-1 select-none">
-                                    <i data-lucide="map-pin" class="w-3 h-3 text-red-400"></i> Dari (Asal)
-                                </label>
-                                <div onclick="toggleDropdown(this)" class="w-full text-sm font-semibold text-white cursor-pointer flex items-center justify-between py-0.5">
-                                    <span class="dropdown-label text-white/40 font-light">Pilih Bandara Asal</span>
-                                    <i data-lucide="chevron-down" class="w-4 h-4 text-white/40 arrow-icon transition-transform duration-300"></i>
-                                </div>
-                                <div class="dropdown-menu absolute left-0 right-0 top-[105%] bg-slate-900/95 backdrop-blur-2xl border border-white/10 rounded-2xl p-1.5 shadow-2xl opacity-0 scale-95 pointer-events-none transition-all duration-200 z-50 max-h-48 overflow-y-auto">
-                                    @foreach($airports as $airport)
-                                        <div onclick="selectOption(this, '{{ $airport->id }}', '{{ $airport->city_name }} ({{ $airport->iata_code }})', 'input_departure')" class="px-4 py-3 text-sm font-semibold text-white rounded-xl hover:bg-white hover:text-slate-950 cursor-pointer transition-colors">
-                                            {{ $airport->city_name }} ({{ $airport->iata_code }})
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-
-                            <div class="lg:col-span-4 flex flex-col justify-center px-4 py-3 bg-white/10 rounded-xl border border-white/5 focus-within:bg-white/20 transition-all relative custom-dropdown">
-                                <input type="hidden" name="arrival_airport_id" id="input_arrival" required value="">
-                                <label class="text-[10px] font-bold text-white/70 uppercase tracking-wider flex items-center gap-1.5 mb-1 select-none">
-                                    <i data-lucide="navigation" class="w-3 h-3 text-red-400"></i> Ke (Tujuan)
-                                </label>
-                                <div onclick="toggleDropdown(this)" class="w-full text-sm font-semibold text-white cursor-pointer flex items-center justify-between py-0.5">
-                                    <span class="dropdown-label text-white/40 font-light">Pilih Bandara Tujuan</span>
-                                    <i data-lucide="chevron-down" class="w-4 h-4 text-white/40 arrow-icon transition-transform duration-300"></i>
-                                </div>
-                                <div class="dropdown-menu absolute left-0 right-0 top-[105%] bg-slate-900/95 backdrop-blur-2xl border border-white/10 rounded-2xl p-1.5 shadow-2xl opacity-0 scale-95 pointer-events-none transition-all duration-200 z-50 max-h-48 overflow-y-auto">
-                                    @foreach($airports as $airport)
-                                        <div onclick="selectOption(this, '{{ $airport->id }}', '{{ $airport->city_name }} ({{ $airport->iata_code }})', 'input_arrival')" class="px-4 py-3 text-sm font-semibold text-white rounded-xl hover:bg-white hover:text-slate-950 cursor-pointer transition-colors">
-                                            {{ $airport->city_name }} ({{ $airport->iata_code }})
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-
-                            <div class="lg:col-span-2 flex flex-col justify-center px-4 py-3 bg-white/10 rounded-xl border border-white/5 focus-within:bg-white/20 transition-all relative">
-                                <label class="text-[10px] font-bold text-white/70 uppercase tracking-wider flex items-center gap-1.5 mb-1 select-none">
-                                    <i data-lucide="calendar" class="w-3 h-3 text-red-400"></i> Pergi
-                                </label>
-                                <div class="relative flex items-center justify-between">
-                                    <input type="date" name="departure_date" required min="{{ date('Y-m-d') }}" class="w-full bg-transparent text-sm font-semibold text-white outline-none cursor-pointer relative z-10 opacity-100 placeholder-white/40 py-0.5">
-                                </div>
-                            </div>
-
-                            <div class="lg:col-span-2 flex items-center justify-center p-0.5 mt-2 lg:mt-0">
-                                <button type="submit" class="w-full h-full min-h-[50px] bg-red-500 hover:bg-red-600 active:scale-98 text-white font-bold text-sm rounded-xl transition-all duration-300 shadow-lg shadow-red-500/20 py-3.5 lg:py-0 flex items-center justify-center gap-2 cursor-pointer">
-                                    <span>Cari</span>
-                                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </form>
+                <!-- Buttons: Dibuat lebih ramping di mobile -->
+                <div class="flex flex-wrap items-center justify-center gap-3 md:gap-4 mb-8 md:mb-12">
+                    <a href="#section-form"
+                        class="px-6 py-2.5 md:px-8 md:py-3 bg-red-600 hover:bg-red-700 text-white text-sm md:text-base font-bold rounded-full transition-all">
+                        Pesan Sekarang
+                    </a>
+                    <a href="#section-destinasi"
+                        class="px-6 py-2.5 md:px-8 md:py-3 bg-white/10 hover:bg-white/20 text-white text-sm md:text-base font-bold rounded-full backdrop-blur-md transition-all">
+                        Lihat Destinasi
+                    </a>
                 </div>
-            </main>
+
+                <!-- Stats: Gap dikurangi pada mobile agar tetap muat di layar -->
+                <div class="flex justify-center gap-6 md:gap-16 text-white/80">
+                    <div class="flex flex-col items-center">
+                        <span class="text-lg md:text-2xl font-bold text-white">Terpercaya</span>
+                        <span class="text-[10px] md:text-xs uppercase tracking-widest opacity-60">100% Aman</span>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <span class="text-lg md:text-2xl font-bold text-white">2 Juta+</span>
+                        <span class="text-[10px] md:text-xs uppercase tracking-widest opacity-60">Pengguna</span>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <span class="text-lg md:text-2xl font-bold text-white">500+</span>
+                        <span class="text-[10px] md:text-xs uppercase tracking-widest opacity-60">Maskapai</span>
+                    </div>
+                </div>
+
+            </header>
         </div>
 
-        <section class="w-full min-h-screen bg-white py-24 px-6 border-t border-white/5 flex-shrink-0">
-            <div class="max-w-4xl mx-auto text-center space-y-4">
-                <div class="inline-flex p-3 bg-black/5 border border-black/10 rounded-2xl text-red-400 mb-2">
-                    <i data-lucide="arrow-down" class="w-6 h-6 animate-bounce"></i>
-                </div>
-                <h2 class="text-2xl md:text-4xl font-extrabold text-black tracking-tight">Section Pengetesan Scroll</h2>
-                <p class="text-sm md:text-base text-black/60 max-w-lg mx-auto font-light">
-                    Scroll ke atas dan ke bawah halaman ini. Jika warna komponen teks navbar otomatis memutih padat dan berubah warna tanpa menghilang, tandanya sistem transisi kamu sukses!
-                </p>
-                <div class="h-[60vh] w-full border border-dashed border-black/10 rounded-3xl mt-12 flex items-center justify-center bg-black/[0.01]">
-                    <span class="text-xs font-mono text-black/30">Scroll Container Spacer (60vh)</span>
-                </div>
-            </div>
-        </section>
+        <main id="section-form" class="max-w-4xl w-full mx-auto px-4 md:px-6 flex items-center justify-center mb-10">
+            <div
+                class="bg-white/10 backdrop-blur-sm border border-white/20 rounded-[1rem] p-7 shadow-2xl shadow-black/40 w-full relative">
 
+                {{-- <div
+                    class="absolute inset-0 bg-gradient-to-b from-white/5 to-transparent pointer-events-none rounded-[1rem]">
+                </div> --}}
+
+                <form action="{{ route('flights.search') }}" method="GET" id="flightForm"
+                    class="flex flex-col gap-3 relative z-10">
+
+                    <div class="flex items-center gap-2 relative z-[60]">
+                        <label
+                            class="flex items-center justify-center gap-2 cursor-pointer text-[11px] font-bold px-5 py-2 rounded-full transition-all duration-300 has-[:checked]:bg-red-600 has-[:checked]:text-white has-[:checked]:border-red-600 bg-transparent text-white/70 hover:text-white backdrop-blur-md">
+                            <input type="radio" name="trip_type" value="one_way" checked class="hidden"
+                                onchange="toggleReturnType()">
+                            <span>Sekali Jalan</span>
+                        </label>
+                        <label
+                            class="flex items-center justify-center gap-2 cursor-pointer text-[11px] font-bold px-5 py-2 rounded-full transition-all duration-300 has-[:checked]:bg-red-600 has-[:checked]:text-white has-[:checked]:border-red-600 bg-transparent text-white/70 hover:text-white backdrop-blur-md">
+                            <input type="radio" name="trip_type" value="round_trip" class="hidden"
+                                onchange="toggleReturnType()">
+                            <span>Pulang Pergi</span>
+                        </label>
+                    </div>
+
+                    <div
+                        class="grid grid-cols-[1fr_auto_1fr] bg-white/5 rounded-2xl border border-white/10 backdrop-blur-sm relative items-center z-[50]">
+
+                        <!-- BAGIAN DARI (DEPARTURE) -->
+                        <div
+                            class="flex flex-col justify-center p-4 bg-transparent hover:bg-white/5 rounded-2xl transition-all cursor-pointer group relative">
+                            <!-- Value ID Dinamis -->
+                            <input type="hidden" name="departure_airport_id" id="input_departure"
+                                value="{{ $defaultDeparture->id }}" required>
+
+                            <div onclick="openDestinationModal('departure')"
+                                class="w-full flex flex-col justify-center">
+                                <label
+                                    class="text-[10px] font-bold text-white/50 uppercase tracking-widest mb-1 select-none cursor-pointer">Dari</label>
+                                <div class="flex flex-col">
+                                    <!-- Data Teks Dinamis -->
+                                    <span class="text-2xl md:text-3xl font-extrabold text-white tracking-tight truncate"
+                                        id="iata_departure">{{ $defaultDeparture->iata_code }}</span>
+                                    <span class="text-xs md:text-sm font-bold text-white mt-0.5 truncate"
+                                        id="city_departure">{{ $defaultDeparture->city_name }}</span>
+                                    <span class="text-xs text-white/50 font-medium line-clamp-1"
+                                        id="name_departure">{{ $defaultDeparture->airport_name }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TOMBOL SWAP (Tetap Sama) -->
+                        <div class="flex justify-center items-center z-10 -my-3 md:-mx-3 md:my-0 relative">
+                            <button type="button" onclick="swapDestinations()"
+                                class="w-9 h-9 bg-transparent border border-white/30 text-white rounded-full flex items-center justify-center hover:bg-white/10 hover:scale-105 transition-all duration-300 active:rotate-180 cursor-pointer backdrop-blur-md">
+                                <i data-lucide="arrow-left-right" class="w-4 h-4 hidden md:block"></i>
+                                <i data-lucide="arrow-up-down" class="w-4 h-4 md:hidden"></i>
+                            </button>
+                        </div>
+
+                        <!-- BAGIAN KE (ARRIVAL) -->
+                        <div
+                            class="flex flex-col justify-center p-4 bg-transparent hover:bg-white/5 rounded-2xl transition-all cursor-pointer group relative">
+                            <!-- Value ID Dinamis -->
+                            <input type="hidden" name="arrival_airport_id" id="input_arrival"
+                                value="{{ $defaultArrival->id }}" required>
+
+                            <div onclick="openDestinationModal('arrival')"
+                                class="w-full flex flex-col justify-center items-end text-right">
+                                <label
+                                    class="text-[10px] font-bold text-white/50 uppercase tracking-widest mb-1 select-none cursor-pointer">Ke</label>
+                                <div class="flex flex-col items-end">
+                                    <!-- Data Teks Dinamis -->
+                                    <span class="text-2xl md:text-3xl font-extrabold text-white tracking-tight"
+                                        id="iata_arrival">{{ $defaultArrival->iata_code }}</span>
+                                    <span class="text-xs md:text-sm font-bold text-white mt-0.5"
+                                        id="city_arrival">{{ $defaultArrival->city_name }}</span>
+                                    <span class="text-xs text-white/50 font-medium line-clamp-1 text-right"
+                                        id="name_arrival">{{ $defaultArrival->airport_name }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 relative z-[40]">
+
+                        <x-datepicker-modal type="departure" label="Pergi" />
+
+                        <x-datepicker-modal type="return" label="Pulang" :disabled="true" />
+
+                    </div>
+
+                    <!-- Input Hidden (Tetap di sini untuk form submit) -->
+                    <input type="hidden" name="adults" id="input_adults" value="1">
+                    <input type="hidden" name="children" id="input_children" value="0">
+                    <input type="hidden" name="infants" id="input_infants" value="0">
+                    <input type="hidden" name="flight_class" id="input_class" value="Ekonomi">
+
+                    <!-- Trigger Button -->
+                    <div onclick="openPassengerModal()"
+                        class="flex items-center px-4 py-3 bg-white/5 hover:bg-white/10 rounded-2xl border border-white/10 cursor-pointer transition-colors backdrop-blur-md z-[30] gap-3">
+                        <i data-lucide="users" class="w-5 h-5 text-white/50 flex-shrink-0"></i>
+                        <div class="w-full flex items-center justify-between">
+                            <div class="flex flex-col w-full">
+                                <label
+                                    class="text-[10px] font-bold text-white/50 uppercase tracking-widest mb-0.5 cursor-pointer">
+                                    Penumpang & Kelas
+                                </label>
+                                <span class="text-sm font-bold text-white" id="summary_passenger_class">
+                                    1 Penumpang, Ekonomi
+                                </span>
+                            </div>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-white/50"></i>
+                        </div>
+                    </div>
+
+                    <div
+                        class="flex items-center px-4 py-3 bg-white/5 hover:bg-white/10 rounded-2xl border border-white/10 relative cursor-pointer transition-colors backdrop-blur-md z-[20] gap-3">
+                        <i data-lucide="ticket-percent" class="w-5 h-5 text-white/50 flex-shrink-0"></i>
+                        <div class="flex flex-col w-full">
+                            <label
+                                class="text-[10px] font-bold text-white/50 uppercase tracking-widest mb-0.5 cursor-pointer">Kode
+                                Promo (Opsional)</label>
+                            <input type="text" name="promo_code" placeholder="Masukan kode promo"
+                                class="w-full bg-transparent text-sm font-bold text-white placeholder-white/70 outline-none">
+                        </div>
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-3 mt-1 bg-red-600 hover:bg-red-500 active:scale-[0.99] text-white font-bold text-base rounded-full transition-all duration-300 shadow-lg shadow-red-600/20 flex items-center justify-center gap-2 cursor-pointer relative z-[10]">
+                        <span>Cari Penerbangan</span>
+                    </button>
+
+                </form>
+            </div>
+        </main>
+        @include('frontend.components._popular_destinations')
     </div>
 
+    @vite('resources/js/custom-calendar.js')
+
+    <x-destination-modal />
+
+    @vite('resources/js/destination.js')
+
+    <x-passenger-modal />
+
+    @vite('resources/js/passenger.js')
+
     <script>
-        function toggleDropdown(element) {
-            const parent = element.closest('.custom-dropdown');
-            const menu = parent.querySelector('.dropdown-menu');
-            const arrow = parent.querySelector('.arrow-icon');
+        // Menyimpan semua data bandara ke window agar bisa dibaca oleh file JS eksternal
+        window.allAirports = @json($airports);
 
-            document.querySelectorAll('.dropdown-menu').forEach(item => {
-                if (item !== menu) {
-                    item.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
-                    const otherArrow = item.closest('.custom-dropdown').querySelector('.arrow-icon');
-                    if (otherArrow) otherArrow.classList.remove('rotate-180');
+        // Inisialisasi icon Lucide
+        lucide.createIcons();
+
+        // ==========================================
+        // CALLBACK KALENDER (KHUSUS TIKET PESAWAT)
+        // ==========================================
+        window.onDateSelected = function (type, selectedDate) {
+            // Jika user memilih tanggal Berangkat
+            if (type === 'departure') {
+                // Buat state 'return' jika belum ada
+                if (!window.allCalStates['return']) {
+                    window.allCalStates['return'] = {
+                        date: new Date(selectedDate),
+                        selected: null,
+                        minDate: new Date(selectedDate),
+                        view: 'days'
+                    };
                 }
-            });
 
-            if (menu.classList.contains('pointer-events-none')) {
-                menu.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
-                if (arrow) arrow.classList.add('rotate-180');
+                // Kunci tanggal minimum pulang = tanggal berangkat
+                window.allCalStates['return'].minDate = new Date(selectedDate);
+                // Geser bulan di kalender pulang mengikuti bulan berangkat
+                window.allCalStates['return'].date = new Date(selectedDate);
+
+                // Jika sebelumnya sudah pilih tanggal pulang tapi lebih lama dari tanggal berangkat baru, Reset!
+                if (window.allCalStates['return'].selected && window.allCalStates['return'].selected < selectedDate) {
+                    window.allCalStates['return'].selected = null;
+
+                    const retDisplay = document.getElementById('return_display');
+                    if (retDisplay) {
+                        retDisplay.innerText = 'Pilih tanggal';
+                        retDisplay.classList.replace('text-white', 'text-white/70');
+                        retDisplay.classList.replace('font-bold', 'font-normal');
+                    }
+
+                    const retInput = document.getElementById('return_date');
+                    if (retInput) retInput.value = '';
+                }
+            }
+        };
+
+        // ==========================================
+        // 2. LOGIKA RADIO BUTTON (SEKALI JALAN / PP)
+        // ==========================================
+        function toggleReturnType() {
+            const tripType = document.querySelector('input[name="trip_type"]:checked').value;
+            const returnTrigger = document.getElementById('return_trigger');
+            const returnInput = document.getElementById('return_date');
+            const returnDisplay = document.getElementById('return_display');
+
+            if (tripType === 'round_trip') {
+                returnTrigger.classList.remove('opacity-50', 'cursor-not-allowed');
+                returnTrigger.classList.add('cursor-pointer', 'hover:bg-white/10');
+                returnInput.removeAttribute('disabled');
+                returnInput.setAttribute('required', 'true');
             } else {
-                menu.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
-                if (arrow) arrow.classList.remove('rotate-180');
+                returnTrigger.classList.add('opacity-50', 'cursor-not-allowed');
+                returnTrigger.classList.remove('cursor-pointer', 'hover:bg-white/10');
+                returnInput.setAttribute('disabled', 'true');
+                returnInput.removeAttribute('required');
+
+                // Hapus data kalender pulang menggunakan Global State yang baru
+                if (window.allCalStates && window.allCalStates['return']) {
+                    window.allCalStates['return'].selected = null;
+                }
+
+                returnDisplay.innerText = 'Pilih tanggal';
+                returnDisplay.classList.remove('text-white', 'font-bold');
+                returnDisplay.classList.add('text-white/70', 'font-normal');
+                returnInput.value = '';
             }
         }
 
-        function selectOption(itemElement, value, labelText, targetInputId) {
-            const parent = itemElement.closest('.custom-dropdown');
-            const inputTarget = document.getElementById(targetInputId);
-            const labelDisplay = parent.querySelector('.dropdown-label');
+        // ==========================================
+        // 3. LOGIKA SWITCH LOKASI & DROPDOWN
+        // ==========================================
+        function swapLocations() {
+            const fields = ['input', 'iata', 'city', 'name'];
+            fields.forEach(prefix => {
+                const depElement = document.getElementById(prefix + '_departure');
+                const arrElement = document.getElementById(prefix + '_arrival');
+                if (prefix === 'input') {
+                    const temp = depElement.value;
+                    depElement.value = arrElement.value;
+                    arrElement.value = temp;
+                } else {
+                    const temp = depElement.innerText;
+                    depElement.innerText = arrElement.innerText;
+                    arrElement.innerText = temp;
+                }
+            });
+        }
 
-            inputTarget.value = value;
-            labelDisplay.innerText = labelText;
-            labelDisplay.classList.remove('text-white/40', 'font-light');
-            labelDisplay.classList.add('text-white', 'font-semibold');
+        function selectLocation(type, id, iata, city, name) {
+            document.getElementById('input_' + type).value = id;
+            document.getElementById('iata_' + type).innerText = iata;
+            document.getElementById('city_' + type).innerText = city;
+            document.getElementById('name_' + type).innerText = name;
+            document.querySelectorAll('.dropdown-menu').forEach(menu => {
+                menu.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+            });
+        }
 
+        // ==========================================
+        // 4. PENUMPANG & KELAS
+        // ==========================================
+        let pax = { adults: 1, children: 0, infants: 0 };
+        let flightClass = 'Ekonomi';
+
+        function updatePassenger(type, change) {
+            let newValue = pax[type] + change;
+            if (type === 'adults' && newValue < 1) return;
+            if (type === 'children' && newValue < 0) return;
+            if (type === 'infants' && (newValue < 0 || newValue > pax.adults)) {
+                alert('Jumlah bayi tidak boleh melebihi jumlah dewasa.');
+                return;
+            }
+            pax[type] = newValue;
+            document.getElementById('txt_' + type).innerText = newValue;
+            document.getElementById('input_' + type).value = newValue;
+            updatePassengerSummary();
+        }
+
+        function updateClass(val) {
+            flightClass = val;
+            document.getElementById('input_class').value = val;
+            updatePassengerSummary();
+        }
+
+        function updatePassengerSummary() {
+            const total = pax.adults + pax.children + pax.infants;
+            document.getElementById('summary_passenger_class').innerText = `${total} Penumpang, ${flightClass}`;
+        }
+
+        // ==========================================
+        // 5. GLOBAL DROPDOWN & NAVBAR SCROLL
+        // ==========================================
+        function toggleDropdown(element) {
+            const parent = element.closest('.custom-dropdown');
             const menu = parent.querySelector('.dropdown-menu');
-            const arrow = parent.querySelector('.arrow-icon');
-
-            menu.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
-            if (arrow) arrow.classList.remove('rotate-180');
+            document.querySelectorAll('.dropdown-menu').forEach(item => {
+                if (item !== menu) item.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+            });
+            menu.classList.toggle('opacity-0');
+            menu.classList.toggle('scale-95');
+            menu.classList.toggle('pointer-events-none');
         }
 
         document.addEventListener('click', function (e) {
@@ -309,15 +521,9 @@
                 document.querySelectorAll('.dropdown-menu').forEach(menu => {
                     menu.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
                 });
-                document.querySelectorAll('.arrow-icon').forEach(arrow => {
-                    arrow.classList.remove('rotate-180');
-                });
             }
         });
 
-        lucide.createIcons();
-
-        // MENGATUR DETEKSI SCROLL PADA WRAPPER DIV UTAMA (.overflow-y-auto)
         const navbar = document.getElementById('navbar');
         const scrollContainer = document.querySelector('.overflow-y-auto');
         if (scrollContainer) {
@@ -329,6 +535,29 @@
                 }
             });
         }
+
+
+
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault(); // Mencegah loncatan instan browser
+
+                const targetId = this.getAttribute('href');
+                const targetElement = document.querySelector(targetId);
+                const container = document.getElementById('scroll-container');
+
+                if (targetElement && container) {
+                    // Menghitung posisi relatif target terhadap container
+                    const targetPosition = targetElement.offsetTop - container.offsetTop;
+
+                    // Menggunakan fungsi scroll native dengan opsi smooth
+                    container.scrollTo({
+                        top: targetPosition,
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
     </script>
 </body>
 

@@ -18,12 +18,16 @@ class BookingController extends Controller
     /**
      * Menyimpan data booking dan data penumpang massal ke database (+ Upload KTP & Passport)
      */
+    /**
+     * Menyimpan data booking dan data penumpang massal ke database (+ Upload KTP & Passport)
+     */
     public function store(Request $request)
     {
-        // 1. Validasi Input Data Pemesan & Array Penumpang (Disesuaikan dengan struktur DB baru)
+        // 1. Validasi Input Data Pemesan & Array Penumpang
         $request->validate(
             [
                 'flight_id'                    => 'required|exists:flights,id',
+                'return_flight_id'             => 'nullable|exists:flights,id', // Tambahkan validasi ini
                 'total_passengers'             => 'required|integer|min:1',
                 'trip_type'                    => 'required|in:one_way,round_trip',
                 'insurance'                    => 'required|in:0,1',
@@ -31,7 +35,7 @@ class BookingController extends Controller
                 'contact_name'                 => 'required|string|max:255',
                 'contact_email'                => 'required|email|max:255',
                 'contact_phone'                => 'required|string|max:20',
-                'terms_agreement'              => 'required|accepted', // Validasi Ceklis S&K
+                'terms_agreement'              => 'required|accepted',
                 'passengers'                   => 'required|array|min:1',
                 'passengers.*.full_name'       => 'required|string|max:255',
                 'passengers.*.ktp_number'      => 'required|string|max:50',
@@ -45,7 +49,6 @@ class BookingController extends Controller
                     'mimes:jpg,jpeg,png,pdf',
                     'max:5120',
                 ],
-
                 'passengers.*.passport_file' => [
                     'required',
                     'file',
@@ -54,34 +57,28 @@ class BookingController extends Controller
                 ],
             ],
             [
-                'passengers.*.ktp_file.max' =>
-                'Ukuran foto KTP maksimal 5 MB.',
-
-                'passengers.*.passport_file.max' =>
-                'Ukuran foto Paspor maksimal 5 MB.',
-
-                'passengers.*.ktp_file.image' =>
-                'File KTP harus berupa gambar.',
-
-                'passengers.*.passport_file.image' =>
-                'File Paspor harus berupa gambar.',
-
-                'passengers.*.ktp_file.mimes' =>
-                'Foto KTP hanya mendukung JPG atau PNG.',
-
-                'passengers.*.passport_file.mimes' =>
-                'Foto Paspor hanya mendukung JPG atau PNG.',
+                'passengers.*.ktp_file.max' => 'Ukuran foto KTP maksimal 5 MB.',
+                'passengers.*.passport_file.max' => 'Ukuran foto Paspor maksimal 5 MB.',
+                'passengers.*.ktp_file.mimes' => 'Foto KTP hanya mendukung JPG atau PNG.',
+                'passengers.*.passport_file.mimes' => 'Foto Paspor hanya mendukung JPG atau PNG.',
             ]
         );
 
         $flight = Flight::findOrFail($request->flight_id);
 
-        $multiplier = ($request->trip_type === 'round_trip') ? 2 : 1;
-        $totalTicketPrice = $flight->price * $request->total_passengers * $multiplier;
+        $returnFlight = null;
+        if ($request->trip_type === 'round_trip' && $request->return_flight_id) {
+            $returnFlight = Flight::findOrFail($request->return_flight_id);
+        }
 
-        // Perhitungan harga baru saat submit
-        $totalInsurancePrice = $request->insurance ? (75000 * $request->total_passengers) : 0;
-        $totalBaggagePrice = $request->baggage ? (150000 * $request->total_passengers) : 0;
+        // PERHITUNGAN HARGA SEBELUM DISIMPAN KE DB (PENTING!)
+        $outboundTotal = $flight->price * $request->total_passengers;
+        $returnTotal = $returnFlight ? ($returnFlight->price * $request->total_passengers) : 0;
+        $totalTicketPrice = $outboundTotal + $returnTotal;
+        $multiplier = ($request->trip_type === 'round_trip') ? 2 : 1;
+
+        $totalInsurancePrice = $request->insurance ? (75000 * $request->total_passengers * $multiplier) : 0;
+        $totalBaggagePrice = $request->baggage ? (150000 * $request->total_passengers * $multiplier) : 0;
 
         $grandTotal = $totalTicketPrice + $totalInsurancePrice + $totalBaggagePrice;
 
@@ -95,11 +92,12 @@ class BookingController extends Controller
                 'booking_code'     => $bookingCode,
                 'trip_type'        => $request->trip_type,
                 'flight_id'        => $flight->id,
-                'return_flight_id' => ($request->trip_type === 'round_trip') ? $flight->id : null,
+
+                // SIMPAN ID TIKET PULANG YANG BENAR, BUKAN ID TIKET PERGI
+                'return_flight_id' => $returnFlight ? $returnFlight->id : null,
 
                 'insurance_price'  => $totalInsurancePrice,
-                'baggage_price'    => $totalBaggagePrice, // Simpan total uang bagasi ke DB
-
+                'baggage_price'    => $totalBaggagePrice,
                 'total_price'      => $grandTotal,
                 'payment_status'   => 'Pending Payment',
                 'order_status'     => 'Pending Payment',
@@ -111,13 +109,11 @@ class BookingController extends Controller
                 $ktpPath = null;
                 $passportPath = null;
 
-                // Eksekusi pemindahan file KTP
                 if ($request->hasFile("passengers.{$index}.ktp_file")) {
                     $ktpName = 'ktp_' . uniqid() . '.' . $request->file("passengers.{$index}.ktp_file")->getClientOriginalExtension();
                     $ktpPath = $request->file("passengers.{$index}.ktp_file")->storeAs('documents/ktp', $ktpName, 'public');
                 }
 
-                // Eksekusi pemindahan file Passport
                 if ($request->hasFile("passengers.{$index}.passport_file")) {
                     $passportName = 'passport_' . uniqid() . '.' . $request->file("passengers.{$index}.passport_file")->getClientOriginalExtension();
                     $passportPath = $request->file("passengers.{$index}.passport_file")->storeAs('documents/passport', $passportName, 'public');
@@ -125,7 +121,7 @@ class BookingController extends Controller
 
                 Passenger::create([
                     'booking_id'      => $booking->id,
-                    'type'            => 'adult',
+                    'type'            => $passengerData['type'] ?? 'adult', // Memastikan type tersimpan
                     'full_name'       => $passengerData['full_name'],
                     'ktp_number'      => $passengerData['ktp_number'],
                     'passport_number' => $passengerData['passport_number'],
@@ -151,28 +147,43 @@ class BookingController extends Controller
     public function checkoutForm(Request $request)
     {
         $flightId = $request->query('flight_id');
+        $returnFlightId = $request->query('return_flight_id'); // Tangkap id tiket pulang
+
         $totalPassengers = $request->query('total_passengers', 1);
         $tripType = $request->query('trip_type', 'one_way');
         $hasInsurance = $request->query('insurance', 0);
-        $hasBaggage = $request->query('baggage', 0); // Tangkap 'baggage' bukan 'baggage_price'
+        $hasBaggage = $request->query('baggage', 0);
 
+        // Load data tiket keberangkatan
         $flight = Flight::with(['airline', 'departureAirport', 'arrivalAirport'])->findOrFail($flightId);
 
-        $multiplier = ($tripType === 'round_trip') ? 2 : 1;
-        $totalTicketPrice = $flight->price * $totalPassengers * $multiplier;
+        // Load data tiket kepulangan (jika ada)
+        $returnFlight = null;
+        if ($tripType === 'round_trip' && $returnFlightId) {
+            $returnFlight = Flight::with(['airline', 'departureAirport', 'arrivalAirport'])->findOrFail($returnFlightId);
+        }
 
-        // Kalkulasi harga hardcode 75rb & 150rb per orang
-        $totalInsurancePrice = $hasInsurance ? (75000 * $totalPassengers) : 0;
-        $totalBaggagePrice = $hasBaggage ? (150000 * $totalPassengers) : 0;
+        // KALKULASI HARGA TIKET DASAR YANG BENAR
+        $outboundTotal = $flight->price * $totalPassengers;
+        $returnTotal = $returnFlight ? ($returnFlight->price * $totalPassengers) : 0;
+        $totalTicketPrice = $outboundTotal + $returnTotal;
+
+        // TAMBAHKAN MULTIPLIER DI SINI UNTUK HALAMAN CHECKOUT
+        $tripMultiplier = ($tripType === 'round_trip') ? 2 : 1;
+
+        // Kalkulasi addons dikali multiplier
+        $totalInsurancePrice = $hasInsurance ? (75000 * $totalPassengers * $tripMultiplier) : 0;
+        $totalBaggagePrice = $hasBaggage ? (150000 * $totalPassengers * $tripMultiplier) : 0;
 
         $grandTotal = $totalTicketPrice + $totalInsurancePrice + $totalBaggagePrice;
 
         return view('frontend.checkout', [
             'flight' => $flight,
+            'returnFlight' => $returnFlight, // Kirim ke blade
             'totalPassengers' => $totalPassengers,
             'tripType'        => $tripType,
             'hasInsurance' => $hasInsurance,
-            'hasBaggage' => $hasBaggage, // Kirim ke blade
+            'hasBaggage' => $hasBaggage,
             'grandTotal' => $grandTotal
         ]);
     }
@@ -187,6 +198,22 @@ class BookingController extends Controller
             ->findOrFail($id);
 
         return view('frontend.review', compact('booking'));
+    }
+
+    /**
+     * Menampilkan halaman detail riwayat pesanan untuk sisi kustomer/user
+     */
+    public function showDetails($id)
+    {
+        $booking = Booking::with([
+            'flight.airline', 'flight.departureAirport', 'flight.arrivalAirport',
+            'returnFlight.airline', 'returnFlight.departureAirport', 'returnFlight.arrivalAirport',
+            'passengers'
+        ])
+        ->where('user_id', auth()->id()) // Proteksi keamanan data
+        ->findOrFail($id);
+
+        return view('frontend.order-detail', compact('booking'));
     }
 
     /**

@@ -47,6 +47,14 @@ class Booking extends Model
     }
 
     /**
+     * Relasi ke Flight (Penerbangan Pulang)
+     */
+    public function returnFlight(): BelongsTo
+    {
+        return $this->belongsTo(Flight::class, 'return_flight_id');
+    }
+
+    /**
      * Relasi ke data Penumpang Massal
      */
     public function passengers(): HasMany

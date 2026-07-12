@@ -84,40 +84,86 @@
                                 Orang)</span></h2>
                     </div>
 
-                    <div
-                        class="mb-6 p-4 bg-slate-950 text-white rounded-xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
-                        <div class="flex items-center gap-3">
-                            <div class="w-9 h-9 bg-white/10 rounded-lg flex items-center justify-center">
-                                <i data-lucide="plane-takeoff" class="w-4 h-4 text-red-400"></i>
-                            </div>
-                            <div>
-                                <div class="flex items-center gap-2 mb-0.5">
-                                    <span
-                                        class="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">Rute
-                                        Penerbangan</span>
-
-                                    <span
-                                        class="text-[9px] bg-white/10 text-white px-1.5 py-0.5 rounded font-bold tracking-wider">
-                                        {{ $booking->flight->airline->name }} • {{ $booking->flight->flight_number }}
+                    <div class="mb-6 flex flex-col gap-3">
+                        <div
+                            class="p-4 bg-slate-950 text-white rounded-xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs relative overflow-hidden">
+                            <div
+                                class="absolute top-0 right-0 bg-red-500 text-[8px] font-extrabold px-2 py-1 rounded-bl-lg tracking-widest uppercase">
+                                Pergi</div>
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 bg-white/10 rounded-lg flex items-center justify-center">
+                                    <i data-lucide="plane-takeoff" class="w-4 h-4 text-red-400"></i>
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2 mb-0.5 mt-1 sm:mt-0">
+                                        <span
+                                            class="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">Rute
+                                            Penerbangan</span>
+                                        <span
+                                            class="text-[9px] bg-white/10 text-white px-1.5 py-0.5 rounded font-bold tracking-wider">
+                                            {{ $booking->flight->airline->name }} •
+                                            {{ $booking->flight->flight_number }}
+                                        </span>
+                                    </div>
+                                    <span class="text-xs font-bold font-mono tracking-wide">
+                                        {{ $booking->flight->departureAirport->city_name }}
+                                        ({{ $booking->flight->departureAirport->iata_code }})
+                                        →
+                                        {{ $booking->flight->arrivalAirport->city_name }}
+                                        ({{ $booking->flight->arrivalAirport->iata_code }})
                                     </span>
                                 </div>
-
-                                <span class="text-xs font-bold font-mono tracking-wide">
-                                    {{ $booking->flight->departureAirport->city_name }}
-                                    ({{ $booking->flight->departureAirport->iata_code }})
-                                    →
-                                    {{ $booking->flight->arrivalAirport->city_name }}
-                                    ({{ $booking->flight->arrivalAirport->iata_code }})
-                                </span>
+                            </div>
+                            <div
+                                class="text-left sm:text-right self-start sm:self-auto w-full sm:w-auto border-t sm:border-t-0 border-white/10 pt-3 sm:pt-0 mt-1 sm:mt-0">
+                                <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">Jadwal
+                                    Keberangkatan</span>
+                                <span
+                                    class="text-xs font-bold">{{ \Carbon\Carbon::parse($booking->flight->departure_time)->translatedFormat('d F Y — H:i') }}
+                                    WIB</span>
                             </div>
                         </div>
-                        <div class="text-right sm:text-right self-start sm:self-auto">
-                            <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">Jadwal
-                                Keberangkatan</span>
-                            <span
-                                class="text-xs font-bold">{{ \Carbon\Carbon::parse($booking->flight->departure_time)->translatedFormat('d F Y — H:i') }}
-                                WIB</span>
-                        </div>
+
+                        @if($booking->return_flight_id && $booking->returnFlight)
+                            <div
+                                class="p-4 bg-white border border-blue-100 text-slate-900 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs relative overflow-hidden">
+                                <div
+                                    class="absolute top-0 right-0 bg-blue-500 text-white text-[8px] font-extrabold px-2 py-1 rounded-bl-lg tracking-widest uppercase">
+                                    Pulang</div>
+                                <div class="flex items-center gap-3">
+                                    <div class="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center">
+                                        <i data-lucide="plane-landing" class="w-4 h-4 text-blue-500"></i>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center gap-2 mb-0.5 mt-1 sm:mt-0">
+                                            <span
+                                                class="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">Rute
+                                                Penerbangan</span>
+                                            <span
+                                                class="text-[9px] bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded font-bold tracking-wider">
+                                                {{ $booking->returnFlight->airline->name }} •
+                                                {{ $booking->returnFlight->flight_number }}
+                                            </span>
+                                        </div>
+                                        <span class="text-xs font-bold font-mono tracking-wide">
+                                            {{ $booking->returnFlight->departureAirport->city_name }}
+                                            ({{ $booking->returnFlight->departureAirport->iata_code }})
+                                            →
+                                            {{ $booking->returnFlight->arrivalAirport->city_name }}
+                                            ({{ $booking->returnFlight->arrivalAirport->iata_code }})
+                                        </span>
+                                    </div>
+                                </div>
+                                <div
+                                    class="text-left sm:text-right self-start sm:self-auto w-full sm:w-auto border-t sm:border-t-0 border-slate-100 pt-3 sm:pt-0 mt-1 sm:mt-0">
+                                    <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">Jadwal
+                                        Kepulangan</span>
+                                    <span
+                                        class="text-xs font-bold">{{ \Carbon\Carbon::parse($booking->returnFlight->departure_time)->translatedFormat('d F Y — H:i') }}
+                                        WIB</span>
+                                </div>
+                            </div>
+                        @endif
                     </div>
 
                     <div class="flex flex-col gap-5">
@@ -248,62 +294,105 @@
             </div>
             <div class="flex flex-col gap-6 lg:sticky lg:top-24">
 
-                <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm mb-6">
-                    <div class="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100">
-                        <i data-lucide="receipt" class="w-4 h-4 text-slate-400"></i>
-                        <h3 class="text-sm font-extrabold text-slate-900 tracking-tight">Rincian Ekstra & Harga</h3>
+                <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm mb-6 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-teal-500"></div>
+
+                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="receipt" class="w-4 h-4 text-emerald-500"></i>
+                            <h3 class="text-sm font-extrabold text-slate-900 tracking-tight">Rincian Pembayaran</h3>
+                        </div>
+                        <span
+                            class="text-[9px] font-bold text-slate-400 uppercase tracking-widest bg-slate-50 px-2 py-1 rounded-md">
+                            {{ $booking->trip_type == 'round_trip' ? 'Round Trip' : 'One Way' }}
+                        </span>
                     </div>
 
-                    <div class="space-y-3 text-xs font-semibold text-slate-600">
-                        <!-- Tambahan: Kelas Penerbangan & Tipe Pesawat -->
-                        <div
-                            class="flex justify-between items-center bg-slate-50 p-2 rounded-lg border border-slate-100 mb-2">
-                            <div class="flex flex-col gap-0.5">
-                                <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Kelas</span>
-                                <span class="text-slate-900 font-extrabold">{{ $booking->flight->class }}</span>
+                    <div class="space-y-4 text-xs font-semibold text-slate-600">
+
+                        <div class="flex flex-col gap-1.5">
+                            <div class="flex justify-between items-end">
+                                <span class="text-slate-500">Tiket Pergi ({{ count($booking->passengers) }}
+                                    Orang)</span>
+                                <span class="text-slate-900 font-bold">
+                                    IDR
+                                    {{ number_format($booking->flight->price * count($booking->passengers), 0, ',', '.') }}
+                                </span>
                             </div>
-                            <div class="flex flex-col gap-0.5 text-right">
-                                <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Tipe
-                                    Pesawat</span>
-                                <span class="text-slate-700">{{ $booking->flight->airplane_name }}</span>
+                            <div
+                                class="flex items-center justify-between bg-slate-50 p-2 rounded-lg border border-slate-100/60">
+                                <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Kelas: <span
+                                        class="text-slate-700">{{ $booking->flight->class }}</span></span>
+                                <span
+                                    class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{{ $booking->flight->airplane_name ?? 'Komersil' }}</span>
                             </div>
                         </div>
 
-                        <div class="flex justify-between">
-                            <span>Tipe Perjalanan</span>
-                            <span
-                                class="text-slate-900 font-bold uppercase tracking-wider bg-slate-100 px-2 py-0.5 rounded">
-                                {{ $booking->trip_type == 'round_trip' ? 'Pulang Pergi (PP)' : 'One Way' }}
-                            </span>
+                        @if($booking->return_flight_id && $booking->returnFlight)
+                            <div class="flex flex-col gap-1.5 pt-3 border-t border-dashed border-slate-200">
+                                <div class="flex justify-between items-end">
+                                    <span class="text-slate-500">Tiket Pulang ({{ count($booking->passengers) }}
+                                        Orang)</span>
+                                    <span class="text-slate-900 font-bold">
+                                        IDR
+                                        {{ number_format($booking->returnFlight->price * count($booking->passengers), 0, ',', '.') }}
+                                    </span>
+                                </div>
+                                <div
+                                    class="flex items-center justify-between bg-slate-50 p-2 rounded-lg border border-slate-100/60">
+                                    <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Kelas: <span
+                                            class="text-slate-700">{{ $booking->returnFlight->class }}</span></span>
+                                    <span
+                                        class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{{ $booking->returnFlight->airplane_name ?? 'Komersil' }}</span>
+                                </div>
+                            </div>
+                        @endif
+
+                        <div class="pt-3 border-t border-slate-100 space-y-3">
+                            <div class="flex justify-between items-center group">
+                                <div class="flex flex-col">
+                                    <span class="text-slate-600 transition group-hover:text-amber-600">Bagasi 5KG</span>
+                                    <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
+                                        {{ count($booking->passengers) }} Orang ×
+                                        {{ $booking->trip_type == 'round_trip' ? '2 Perjalanan' : '1 Perjalanan' }}
+                                    </span>
+                                </div>
+                                <span
+                                    class="{{ $booking->baggage_price > 0 ? 'text-amber-600' : 'text-slate-400' }} font-bold">
+                                    {{ $booking->baggage_price > 0 ? '+ IDR ' . number_format($booking->baggage_price, 0, ',', '.') : 'IDR 0' }}
+                                </span>
+                            </div>
+
+                            <div class="flex justify-between items-center group">
+                                <div class="flex flex-col">
+                                    <span class="text-slate-600 transition group-hover:text-blue-600">Asuransi
+                                        Perjalanan</span>
+                                    <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
+                                        {{ count($booking->passengers) }} Orang ×
+                                        {{ $booking->trip_type == 'round_trip' ? '2 Perjalanan' : '1 Perjalanan' }}
+                                    </span>
+                                </div>
+                                <span
+                                    class="{{ $booking->insurance_price > 0 ? 'text-blue-600' : 'text-slate-400' }} font-bold">
+                                    {{ $booking->insurance_price > 0 ? '+ IDR ' . number_format($booking->insurance_price, 0, ',', '.') : 'IDR 0' }}
+                                </span>
+                            </div>
                         </div>
 
-                        <div class="flex justify-between">
-                            <span>Total Penumpang</span>
-                            <span class="text-slate-900 font-bold">{{ count($booking->passengers) }} Orang</span>
-                        </div>
-
-                        <div class="flex justify-between">
-                            <span>Asuransi ({{ count($booking->passengers) }} × 75rb)</span>
-                            <span
-                                class="{{ $booking->insurance_price > 0 ? 'text-emerald-600' : 'text-slate-400' }} font-bold">
-                                {{ $booking->insurance_price > 0 ? 'IDR ' . number_format($booking->insurance_price, 0, ',', '.') : 'IDR 0' }}
-                            </span>
-                        </div>
-
-                        <div class="flex justify-between items-center">
-                            <span>Bagasi 5KG ({{ count($booking->passengers) }} × 150rb)</span>
-                            <span
-                                class="{{ $booking->baggage_price > 0 ? 'text-amber-600' : 'text-slate-400' }} font-bold">
-                                {{ $booking->baggage_price > 0 ? 'IDR ' . number_format($booking->baggage_price, 0, ',', '.') : 'IDR 0' }}
-                            </span>
-                        </div>
-
-                        <div class="pt-4 mt-2 border-t border-slate-100 flex justify-between items-end">
-                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total
-                                Pembayaran</span>
-                            <span class="text-lg font-extrabold text-slate-900 font-mono">
-                                IDR {{ number_format($booking->total_price, 0, ',', '.') }}
-                            </span>
+                        <div class="pt-4 mt-2 border-t-2 border-slate-100 flex flex-col gap-1">
+                            <div class="flex justify-between items-end">
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total
+                                    Pembayaran</span>
+                                <span class="text-xl font-extrabold text-slate-900 font-mono tracking-tight">
+                                    IDR {{ number_format($booking->total_price, 0, ',', '.') }}
+                                </span>
+                            </div>
+                            <div class="flex justify-end">
+                                <span
+                                    class="text-[9px] font-bold {{ $booking->payment_status == 'Success' ? 'text-emerald-500 bg-emerald-50' : 'text-amber-500 bg-amber-50' }} uppercase tracking-widest px-2 py-0.5 rounded-md">
+                                    Status: {{ $booking->payment_status }}
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </div>

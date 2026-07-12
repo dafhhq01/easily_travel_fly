@@ -17,6 +17,8 @@ return new class extends Migration
             $table->string('airport_name');
             $table->string('iata_code')->unique(); // Pastikan baris ini juga aman
             $table->string('country');
+            $table->string('image_path')->nullable();
+            $table->boolean('is_popular')->default(false);
             $table->timestamps();
         });
     }
