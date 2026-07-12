@@ -351,8 +351,12 @@
                 </form>
             </div>
         </main>
+        @include('frontend.components._promo')
         @include('frontend.components._popular_destinations')
+        @include('frontend.components._airlines')
         @include('frontend.components._testimonials')
+        @include('frontend.components._why_choose_us')
+        @include('frontend.components._footer')
     </div>
 
     @vite('resources/js/custom-calendar.js')

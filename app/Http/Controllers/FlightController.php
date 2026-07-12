@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Flight;
 use App\Models\Airport;
+use App\Models\Airline;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 
@@ -49,15 +50,20 @@ class FlightController extends Controller
         }
         // -----------------------------------------------------
 
+
+        // AMBIL DATA MASKAPAI AKTIF
+        $airlines = Airline::where('is_active', true)->get();
+
         return view('frontend.welcome', compact(
             'airports',
             'defaultDeparture',
             'defaultArrival',
-            'popularDestinations' // Lempar data baru ini ke view
+            'popularDestinations',
+            'airlines'
         ));
     }
 
-public function search(Request $request)
+    public function search(Request $request)
     {
         // 1. Cek apakah ini tahap memilih tiket pulang
         $isReturnFlight = $request->has('outbound_id') && $request->outbound_id != null;
@@ -68,7 +74,7 @@ public function search(Request $request)
         if (!$isReturnFlight && $request->filled('return_date') && $request->return_date < $request->departure_date) {
             $request->merge(['return_date' => $request->departure_date]);
         }
-        
+
         // Jika sedang di Tahap 2 (pilih pulang), pastikan return_date selalu sinkron dengan tanggal yang diklik di slider
         if ($isReturnFlight && $request->filled('departure_date')) {
             $request->merge(['return_date' => $request->departure_date]);
@@ -81,8 +87,8 @@ public function search(Request $request)
             'arrival_airport_id'   => 'required|integer',
             'departure_date'       => 'required|date',
             'trip_type'            => 'required|in:one_way,round_trip',
-            'return_date'          => $isReturnFlight 
-                ? 'nullable|date' 
+            'return_date'          => $isReturnFlight
+                ? 'nullable|date'
                 : 'nullable|required_if:trip_type,round_trip|date|after_or_equal:departure_date',
             'adults'               => 'required|integer|min:1',
             'children'             => 'required|integer|min:0',
