@@ -352,6 +352,7 @@
             </div>
         </main>
         @include('frontend.components._popular_destinations')
+        @include('frontend.components._testimonials')
     </div>
 
     @vite('resources/js/custom-calendar.js')
