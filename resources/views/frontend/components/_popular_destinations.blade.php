@@ -246,10 +246,7 @@
     // CONFIG & STATE
     // ============================================
     const SWIPER_CONFIG = {
-        // Threshold loop: jumlah slide minimal agar loop terasa seamless
-        LOOP_MIN_SLIDES: 6,         // Bisa loop teknis
-        LOOP_OPTIMAL_SLIDES: 10,    // Loop smooth
-        LOOP_PERFECT_SLIDES: 15,    // Loop tak terbatas feel
+        LOOP_MIN_SLIDES: 6,         
     };
 
     let swiperInstance = null;
@@ -265,10 +262,12 @@
         const slidesNodes = document.querySelectorAll('.dest-card');
         if (slidesNodes.length === 0) return;
 
+        // Simpan versi bersih dari slide sebelum dimodifikasi Swiper
         slidesNodes.forEach(slide => {
             allSlides.push(slide.cloneNode(true));
         });
 
+        // Tampilkan domestik sebagai default
         filterDestinations('domestik');
     }
 
@@ -302,35 +301,33 @@
             btnDomestik?.classList.remove(...activeClass);
         }
 
-        // Destroy existing swiper
+        // 1. Hancurkan instance Swiper lama jika ada
         if (swiperInstance !== null) {
             swiperInstance.destroy(true, true);
             swiperInstance = null;
         }
 
-        // Build filtered slides
+        // 2. Kosongkan wrapper dan masukkan slide yang difilter
         wrapper.innerHTML = '';
         const filteredSlides = allSlides.filter(slide => slide.getAttribute('data-type') === type);
 
         if (filteredSlides.length === 0) {
-            // Tampilan saat kosong: Ditengahkan (flex, items-center, justify-center)
             wrapper.innerHTML = '<div class="w-full flex items-center justify-center min-h-[300px] text-center text-slate-400 font-medium text-lg">Sekarang belum ada destinasi populer di kategori ini.</div>';
-            toggleNavAndPagination(false); // Hide Panah & Dots
+            toggleNavAndPagination(false);
             return;
         }
 
-        // Show all filtered slides
         filteredSlides.forEach(slide => {
             wrapper.appendChild(slide.cloneNode(true));
         });
 
-        // Tampilkan kembali panah & dots karena ada isinya
         toggleNavAndPagination(true);
 
-        // Init swiper after DOM update
-        requestAnimationFrame(() => {
+        // 3. JEDA PENTING: Biarkan browser me-render CSS dan ukuran DOM sepenuhnya (50ms)
+        // sebelum menyuruh Swiper menghitung lebar dan efek 3D Coverflow.
+        setTimeout(() => {
             initSwiper(filteredSlides.length);
-        });
+        }, 50);
     }
 
     // ============================================
@@ -338,27 +335,30 @@
     // ============================================
     function initSwiper(slideCount) {
         const canLoop = slideCount >= SWIPER_CONFIG.LOOP_MIN_SLIDES;
-        const initialSlide = canLoop ? 0 : Math.floor(slideCount / 2);
 
         swiperInstance = new Swiper('.mySwiper', {
-            effect: 'coverflow', // <--- AKTIFKAN INI
+            effect: 'coverflow',
             grabCursor: true,
             centeredSlides: true,
             slidesPerView: 'auto',
             loop: canLoop,
-            loopAdditionalSlides: 3,
+            
+            // Cukup gunakan konfigurasi ini agar Swiper 11 mengatur clone otomatis
+            loopedSlides: canLoop ? slideCount : null,
+
+            observer: true,
+            observeParents: true,
 
             // KONFIGURASI 3D
             coverflowEffect: {
-                rotate: 25,       // Kemiringan kartu samping (sumbu Y)
-                stretch: 0,       // Jarak antar slide
-                depth: 150,       // Seberapa "dalam" kartu samping ditarik ke belakang
-                modifier: 1,      // Kekuatan efek
-                slideShadows: true, // Bayangan gelap di kartu samping agar terlihat 3D
+                rotate: 25,
+                stretch: 0,
+                depth: 150,
+                modifier: 1,
+                slideShadows: true,
             },
 
             spaceBetween: 24,
-            initialSlide: initialSlide,
             speed: 600,
 
             // Navigation arrows
@@ -372,58 +372,40 @@
             pagination: {
                 el: '.swiper-pagination',
                 clickable: true,
-                dynamicBullets: slideCount > 8,   // Dynamic bullets kalau banyak slide
+                dynamicBullets: slideCount > 8,
                 dynamicMainBullets: 4,
             },
 
-            // Smooth transition
-            speed: 600,
-            grabCursor: true,
-
-            // Keyboard & accessibility
             keyboard: { enabled: true },
-            a11y: {
-                prevSlideMessage: 'Slide sebelumnya',
-                nextSlideMessage: 'Slide berikutnya',
-            },
 
-            // Responsive breakpoints
             breakpoints: {
-                320: {
-                    spaceBetween: 16,
-                },
-                768: {
-                    spaceBetween: 24,
-                },
-                1024: {
-                    spaceBetween: 32,
-                }
+                320: { spaceBetween: 16 },
+                768: { spaceBetween: 24 },
+                1024: { spaceBetween: 32 }
             },
 
-            // Event handlers
             on: {
                 init: function() {
                     toggleNavAndPagination(slideCount > 1);
                     updateSlideClickHandlers();
                 },
-                slideChange: function() {
+                slideChangeTransitionEnd: function() {
+                    // Gunakan TransitionEnd agar class update merata setelah animasi selesai
                     updateSlideClickHandlers();
                 },
                 click: function(swiper, event) {
-                    // Dapatkan slide yang diklik
                     const clickedSlide = swiper.clickedSlide;
                     if (!clickedSlide) return;
 
                     const isActive = clickedSlide.classList.contains('swiper-slide-active');
-
                     if (isActive) {
-                        // Kalau slide sudah di tengah -> buka modal
                         openDestModal(clickedSlide);
                     }
-                    // Kalau bukan aktif, swiper otomatis slide ke tengah (grabCursor + slideToClickedSlide tidak di-set)
                 }
             }
         });
+        
+        // HAPUS setTimeout slideToLoop di sini, biarkan Swiper bekerja secara alami dari index 0.
     }
 
     // ============================================
@@ -451,16 +433,16 @@
     function toggleNavAndPagination(show) {
         const prev = document.getElementById('navPrev');
         const next = document.getElementById('navNext');
-        const pagination = document.getElementById('slider-pagination'); // Mengambil div dot
+        const pagination = document.getElementById('slider-pagination'); 
 
         if (show) {
             prev?.classList.remove('hidden');
             next?.classList.remove('hidden');
-            pagination?.classList.remove('hidden'); // Munculkan dot
+            pagination?.classList.remove('hidden'); 
         } else {
             prev?.classList.add('hidden');
             next?.classList.add('hidden');
-            pagination?.classList.add('hidden'); // Hilangkan dot
+            pagination?.classList.add('hidden'); 
         }
     }
 
@@ -528,7 +510,6 @@
         if (e.target === destModal) closeDestModal();
     });
 
-    // Escape key to close
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape' && !destModal.classList.contains('opacity-0')) {
             closeDestModal();

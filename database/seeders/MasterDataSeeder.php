@@ -7,102 +7,125 @@ use App\Models\Airline;
 use App\Models\Airport;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str; // Wajib ditambahkan untuk memanipulasi string (Str::slug)
 
 class MasterDataSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
-        // 1. Buat Akun Dummy untuk Testing Auth
-        // Akun Admin
-        User::updateOrCreate(
-            ['email' => 'admin@easilytravel.com'],
-            [
-                'name' => 'Super Admin Easily',
-                'password' => Hash::make('password123'),
-                'role' => 'admin',
-            ]
-        );
+        // 1. Buat Akun Dummy
+        User::updateOrCreate(['email' => 'easilytravelfly@gmail.com'], [
+            'name' => 'easilytravelfly',
+            'password' => Hash::make('Soksok12345@'),
+            'role' => 'admin',
+        ]);
+        User::updateOrCreate(['email' => 'buyer@gmail.com'], [
+            'name' => 'Budi Pembeli',
+            'password' => Hash::make('password123'),
+            'role' => 'buyer',
+        ]);
 
-        // Akun Buyer/Pembeli
-        User::updateOrCreate(
-            ['email' => 'buyer@gmail.com'],
-            [
-                'name' => 'Budi Pembeli',
-                'password' => Hash::make('password123'),
-                'role' => 'buyer',
-            ]
-        );
-
-        // 2. Seeding Master Data Maskapai (Airlines) - Sesuai Blueprint [cite: 52, 78]
+        // 2. Seeding Maskapai (Airlines)
         $airlines = [
-            ['name' => 'Garuda Indonesia', 'iata_code' => 'GA', 'logo_path' => 'logos/garuda.png', 'is_active' => true],
-            ['name' => 'Citilink', 'iata_code' => 'QG', 'logo_path' => 'logos/citilink.png', 'is_active' => true],
-            ['name' => 'Lion Air', 'iata_code' => 'JT', 'logo_path' => 'logos/lionair.png', 'is_active' => true],
-            ['name' => 'Batik Air', 'iata_code' => 'ID', 'logo_path' => 'logos/batikair.png', 'is_active' => true],
-            ['name' => 'AirAsia Indonesia', 'iata_code' => 'QZ', 'logo_path' => 'logos/airasia.png', 'is_active' => true],
+            ['name' => 'Garuda Indonesia', 'iata_code' => 'GA'],
+            ['name' => 'Citilink', 'iata_code' => 'QG'],
+            ['name' => 'Lion Air', 'iata_code' => 'JT'],
+            ['name' => 'Batik Air', 'iata_code' => 'ID'],
+            ['name' => 'AirAsia Indonesia', 'iata_code' => 'QZ'],
+            ['name' => 'Philippine Airlines', 'iata_code' => 'PR'],
+            ['name' => 'Etihad Airways', 'iata_code' => 'EY'],
+            ['name' => 'Emirates Travel', 'iata_code' => 'EK'],
+            ['name' => 'Qantas', 'iata_code' => 'QF'],
+            ['name' => 'Qatar Airways', 'iata_code' => 'QR'],
+            ['name' => 'Singapore Airlines', 'iata_code' => 'SQ'],
+            ['name' => 'ANA (All Nippon Airways)', 'iata_code' => 'NH'],
+            ['name' => 'Cathay Pacific', 'iata_code' => 'CX'],
+            ['name' => 'Japan Airlines', 'iata_code' => 'JL'],
         ];
 
         foreach ($airlines as $airline) {
-            Airline::updateOrCreate(['iata_code' => $airline['iata_code']], $airline);
+            Airline::updateOrCreate(
+                ['iata_code' => $airline['iata_code']],
+                ['name' => $airline['name'], 'logo_path' => 'logos/' . strtolower($airline['iata_code']) . '.png', 'is_active' => true]
+            );
         }
 
-        // 3. Seeding Master Data Bandara (Airports) - Sesuai Blueprint [cite: 53, 78]
+        // 3. Seeding Bandara (Airports)
         $airports = [
-            [
-                'city_name' => 'Jakarta',
-                'airport_name' => 'Soekarno-Hatta International Airport',
-                'iata_code' => 'CGK',
-                'country' => 'Indonesia',
-                'image_path' => 'destinations/jakarta.jpg',
-                'is_popular' => true
-            ],
-            [
-                'city_name' => 'Surabaya',
-                'airport_name' => 'Juanda International Airport',
-                'iata_code' => 'SUB',
-                'country' => 'Indonesia',
-                'image_path' => 'destinations/surabaya.jpg',
-                'is_popular' => true
-            ],
-            [
-                'city_name' => 'Denpasar',
-                'airport_name' => 'Ngurah Rai International Airport',
-                'iata_code' => 'DPS',
-                'country' => 'Indonesia',
-                'image_path' => 'destinations/denpasar.jpg',
-                'is_popular' => true
-            ],
-            [
-                'city_name' => 'Medan',
-                'airport_name' => 'Kualanamu International Airport',
-                'iata_code' => 'KNO',
-                'country' => 'Indonesia',
-                'image_path' => 'destinations/medan.jpg',
-                'is_popular' => true
-            ],
-            [
-                'city_name' => 'Batam',
-                'airport_name' => 'Hang Nadim International Airport',
-                'iata_code' => 'BTH',
-                'country' => 'Indonesia',
-                'image_path' => 'destinations/batam.jpg',
-                'is_popular' => true
-            ],
-            [
-                'city_name' => 'Tanjung Pinang',
-                'airport_name' => 'Raja Haji Fisabilillah Airport',
-                'iata_code' => 'TNJ',
-                'country' => 'Indonesia',
-                'image_path' => 'destinations/tanjung-pinang.jpg',
-                'is_popular' => true
-            ],
+            // Indonesia
+            ['city' => 'Jakarta', 'name' => 'Soekarno-Hatta', 'iata' => 'CGK', 'country' => 'Indonesia'],
+            ['city' => 'Surabaya', 'name' => 'Juanda', 'iata' => 'SUB', 'country' => 'Indonesia'],
+            ['city' => 'Denpasar', 'name' => 'Ngurah Rai', 'iata' => 'DPS', 'country' => 'Indonesia'],
+            ['city' => 'Medan', 'name' => 'Kualanamu', 'iata' => 'KNO', 'country' => 'Indonesia'],
+            ['city' => 'Batam', 'name' => 'Hang Nadim', 'iata' => 'BTH', 'country' => 'Indonesia'],
+            ['city' => 'Labuan Bajo', 'name' => 'Komodo', 'iata' => 'LBJ', 'country' => 'Indonesia'],
+            ['city' => 'Lombok', 'name' => 'Zainuddin Abdul Madjid', 'iata' => 'LOP', 'country' => 'Indonesia'],
+            ['city' => 'Makassar', 'name' => 'Sultan Hasanuddin', 'iata' => 'UPG', 'country' => 'Indonesia'],
+            ['city' => 'Padang', 'name' => 'Minangkabau', 'iata' => 'PDG', 'country' => 'Indonesia'],
+            ['city' => 'Pekanbaru', 'name' => 'Sultan Syarif Kasim II', 'iata' => 'PKU', 'country' => 'Indonesia'],
+            ['city' => 'Balikpapan', 'name' => 'SAMS Sepinggan', 'iata' => 'BPN', 'country' => 'Indonesia'],
+            // Asia
+            ['city' => 'Manila', 'name' => 'Ninoy Aquino', 'iata' => 'MNL', 'country' => 'Philippines'],
+            ['city' => 'Xiamen', 'name' => 'Xiamen Gaoqi', 'iata' => 'XMN', 'country' => 'China'],
+            ['city' => 'Singapore', 'name' => 'Changi', 'iata' => 'SIN', 'country' => 'Singapore'],
+            ['city' => 'Bangkok', 'name' => 'Suvarnabhumi', 'iata' => 'BKK', 'country' => 'Thailand'],
+            ['city' => 'Hong Kong', 'name' => 'Hong Kong Int', 'iata' => 'HKG', 'country' => 'Hong Kong'],
+            ['city' => 'Beijing', 'name' => 'Beijing Capital', 'iata' => 'PEK', 'country' => 'China'],
+            ['city' => 'Tokyo', 'name' => 'Haneda', 'iata' => 'HND', 'country' => 'Japan'],
+            ['city' => 'Osaka', 'name' => 'Kansai', 'iata' => 'KIX', 'country' => 'Japan'],
+            ['city' => 'Sapporo', 'name' => 'New Chitose', 'iata' => 'CTS', 'country' => 'Japan'],
+            ['city' => 'Hiroshima', 'name' => 'Hiroshima', 'iata' => 'HIJ', 'country' => 'Japan'],
+            ['city' => 'Nagoya', 'name' => 'Chubu Centrair', 'iata' => 'NGO', 'country' => 'Japan'],
+            ['city' => 'Okinawa', 'name' => 'Naha', 'iata' => 'OKA', 'country' => 'Japan'],
+            ['city' => 'Fukuoka', 'name' => 'Fukuoka', 'iata' => 'FUK', 'country' => 'Japan'],
+            ['city' => 'Taipei', 'name' => 'Taoyuan', 'iata' => 'TPE', 'country' => 'Taiwan'],
+            ['city' => 'Shanghai', 'name' => 'Pudong', 'iata' => 'PVG', 'country' => 'China'],
+            ['city' => 'Seoul', 'name' => 'Incheon', 'iata' => 'ICN', 'country' => 'South Korea'],
+            // Australia & NZ
+            ['city' => 'Perth', 'name' => 'Perth', 'iata' => 'PER', 'country' => 'Australia'],
+            ['city' => 'Melbourne', 'name' => 'Melbourne', 'iata' => 'MEL', 'country' => 'Australia'],
+            ['city' => 'Sydney', 'name' => 'Sydney', 'iata' => 'SYD', 'country' => 'Australia'],
+            ['city' => 'Brisbane', 'name' => 'Brisbane', 'iata' => 'BNE', 'country' => 'Australia'],
+            ['city' => 'Adelaide', 'name' => 'Adelaide', 'iata' => 'ADL', 'country' => 'Australia'],
+            ['city' => 'Christchurch', 'name' => 'Christchurch', 'iata' => 'CHC', 'country' => 'New Zealand'],
+            ['city' => 'Auckland', 'name' => 'Auckland', 'iata' => 'AKL', 'country' => 'New Zealand'],
+            ['city' => 'Wellington', 'name' => 'Wellington', 'iata' => 'WLG', 'country' => 'New Zealand'],
+            // America
+            ['city' => 'Los Angeles', 'name' => 'LAX', 'iata' => 'LAX', 'country' => 'USA'],
+            ['city' => 'San Francisco', 'name' => 'SFO', 'iata' => 'SFO', 'country' => 'USA'],
+            ['city' => 'Seattle', 'name' => 'Sea-Tac', 'iata' => 'SEA', 'country' => 'USA'],
+            ['city' => 'New York', 'name' => 'JFK', 'iata' => 'JFK', 'country' => 'USA'],
+            ['city' => 'Vancouver', 'name' => 'Vancouver Int', 'iata' => 'YVR', 'country' => 'Canada'],
+            // Europe
+            ['city' => 'Istanbul', 'name' => 'Istanbul Int', 'iata' => 'IST', 'country' => 'Turkey'],
+            ['city' => 'Zurich', 'name' => 'Zurich Int', 'iata' => 'ZRH', 'country' => 'Switzerland'],
+            ['city' => 'Milan', 'name' => 'Malpensa', 'iata' => 'MXP', 'country' => 'Italy'],
+            ['city' => 'Paris', 'name' => 'Charles de Gaulle', 'iata' => 'CDG', 'country' => 'France'],
+            ['city' => 'Vienna', 'name' => 'Vienna Int', 'iata' => 'VIE', 'country' => 'Austria'],
+            ['city' => 'Barcelona', 'name' => 'El Prat', 'iata' => 'BCN', 'country' => 'Spain'],
+            ['city' => 'Amsterdam', 'name' => 'Schiphol', 'iata' => 'AMS', 'country' => 'Netherlands'],
+            ['city' => 'London', 'name' => 'Heathrow', 'iata' => 'LHR', 'country' => 'UK'],
+            ['city' => 'Rome', 'name' => 'Fiumicino', 'iata' => 'FCO', 'country' => 'Italy'],
+            ['city' => 'Frankfurt', 'name' => 'Frankfurt Int', 'iata' => 'FRA', 'country' => 'Germany'],
+            ['city' => 'Athens', 'name' => 'Athens Int', 'iata' => 'ATH', 'country' => 'Greece'],
+            ['city' => 'Munich', 'name' => 'Munich Int', 'iata' => 'MUC', 'country' => 'Germany'],
         ];
 
-        foreach ($airports as $airport) {
-            Airport::updateOrCreate(['iata_code' => $airport['iata_code']], $airport);
+        foreach ($airports as $apt) {
+            // Membuat image_path otomatis dari nama kota
+            // Contoh: 'Los Angeles' -> 'los-angeles.jpg'
+            $imageName = Str::slug($apt['city']) . '.jpg';
+
+            Airport::updateOrCreate(
+                ['iata_code' => $apt['iata']],
+                [
+                    'city_name' => $apt['city'],
+                    'airport_name' => $apt['name'],
+                    'country' => $apt['country'],
+                    'is_popular' => true, // Dipastikan true untuk semua airport
+                    'image_path' => 'destinations/' . $imageName
+                ]
+            );
         }
     }
 }

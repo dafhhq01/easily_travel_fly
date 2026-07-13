@@ -34,7 +34,7 @@
         <div class="mb-6">
             <p class="text-[10px] font-bold text-white/50 uppercase tracking-widest mb-3">Kelas Kabin</p>
             <div class="grid grid-cols-3 gap-2">
-                @foreach(['Ekonomi', 'Bisnis', 'First Class'] as $cls)
+                @foreach(['Ekonomi', 'Business', 'First Class'] as $cls)
                 <button type="button" 
                         onclick="selectClassModal('{{ $cls }}', this)" 
                         class="class-btn px-2 py-2.5 rounded-lg text-xs font-bold transition-all border {{ $cls == 'Ekonomi' ? 'bg-red-500/20 border-red-500/50 text-red-500' : 'bg-white/5 border-transparent text-white/50 hover:bg-white/10 hover:text-white' }}">

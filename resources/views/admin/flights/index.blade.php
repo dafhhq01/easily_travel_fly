@@ -103,7 +103,7 @@
                         <select name="class"
                             class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none hover:bg-slate-100/50 focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition appearance-none cursor-pointer">
                             <option value="Ekonomi">Ekonomi</option>
-                            <option value="Bisnis">Bisnis</option>
+                            <option value="Business">Bisnis</option>
                             <option value="First Class">First Class</option>
                         </select>
                         <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3.5 pointer-events-none"></i>
@@ -205,6 +205,65 @@
                 </span>
             </div>
 
+            <form action="{{ route('admin.flights.index') }}" method="GET" class="px-6 py-3 border-b border-slate-100 bg-slate-50/40 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 items-center">
+                <!-- Menyimpan state tab aktif/expired saat submit filter -->
+                <input type="hidden" name="tab" value="{{ $tab }}">
+
+                <!-- 1. Search Input -->
+                <div class="relative flex items-center">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3.5 pointer-events-none"></i>
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari No. Penerbangan / Kota..."
+                        class="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3.5 py-2 text-xs font-semibold outline-none focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
+                </div>
+
+                <!-- 2. Filter Maskapai -->
+                <div class="relative flex items-center">
+                    <select name="filter_airline"
+                        class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold outline-none focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition appearance-none cursor-pointer">
+                        <option value="">Semua Maskapai</option>
+                        @foreach($airlines as $airline)
+                            <option value="{{ $airline->id }}" {{ request('filter_airline') == $airline->id ? 'selected' : '' }}>
+                                {{ $airline->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-3.5 pointer-events-none"></i>
+                </div>
+
+                <!-- 3. Filter Kelas -->
+                <div class="relative flex items-center">
+                    <select name="filter_class"
+                        class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold outline-none focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition appearance-none cursor-pointer">
+                        <option value="">Semua Kelas</option>
+                        <option value="Ekonomi" {{ request('filter_class') == 'Ekonomi' ? 'selected' : '' }}>Ekonomi</option>
+                        <option value="Business" {{ request('filter_class') == 'Business' ? 'selected' : '' }}>Bisnis</option>
+                        <option value="First Class" {{ request('filter_class') == 'First Class' ? 'selected' : '' }}>First Class</option>
+                    </select>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-3.5 pointer-events-none"></i>
+                </div>
+
+                <!-- 4. Filter Tanggal Keberangkatan -->
+                <div class="relative flex items-center">
+                    <input type="date" name="filter_date" value="{{ request('filter_date') }}"
+                        class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-600 outline-none focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
+                </div>
+
+                <!-- 5. Tombol Aksi -->
+                <div class="flex items-center gap-2">
+                    <button type="submit" class="flex-1 bg-slate-950 hover:bg-slate-800 text-white font-bold text-xs py-2 rounded-xl transition active:scale-95 shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                        <span>Terapkan</span>
+                    </button>
+                    
+                    <!-- Tombol Reset (Hanya muncul jika ada filter yang aktif) -->
+                    @if(request()->hasAny(['search', 'filter_airline', 'filter_class', 'filter_date']))
+                        <a href="{{ route('admin.flights.index', ['tab' => $tab]) }}" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs p-2 rounded-xl transition active:scale-95 flex items-center justify-center cursor-pointer" title="Reset Filter">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        </a>
+                    @endif
+                </div>
+            </form>
+
             <div class="overflow-x-auto w-full">
                 <table class="w-full text-left text-xs border-collapse">
                     <thead>
@@ -298,6 +357,11 @@
                     </tbody>
                 </table>
             </div>
+            @if($flights instanceof \Illuminate\Pagination\LengthAwarePaginator)
+                <div class="px-6 py-4 border-t border-slate-100 bg-white">
+                    {{ $flights->appends(request()->query())->links() }}
+                </div>
+            @endif
         </div>
 
     </main>
