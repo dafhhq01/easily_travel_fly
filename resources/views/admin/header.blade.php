@@ -7,7 +7,7 @@
                     <div class="w-8 h-8 bg-red-500 rounded-lg flex items-center justify-center shadow-sm shadow-red-500/20">
                         <i data-lucide="plane-takeoff" class="w-4 h-4 text-white"></i>
                     </div>
-                    <span class="font-bold text-zinc-950">Easily<span class="text-red-500">Travel</span></span>
+                    <span class="font-bold text-zinc-950">Easily<span class="text-red-500"> Travel Fly</span></span>
                 </a>
                 
                 <span class="hidden md:inline text-zinc-200">|</span>

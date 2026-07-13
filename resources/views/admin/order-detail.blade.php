@@ -65,6 +65,20 @@
             </a>
         </div>
 
+        @if($errors->any())
+            <div class="bg-red-50 text-red-700 p-4 rounded-xl text-xs font-bold border border-red-200/80 mb-2 shadow-xs">
+                <div class="flex items-center gap-2 mb-1.5">
+                    <i data-lucide="alert-circle" class="w-4 h-4 text-red-500"></i>
+                    <span>Gagal Mengupload E-Tiket! Periksa kesalahan berikut:</span>
+                </div>
+                <ul class="list-disc list-inside font-semibold text-slate-600 pl-5 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         @if(session('success'))
             <div
                 class="bg-emerald-50 text-emerald-700 p-3.5 rounded-xl text-xs font-bold border border-emerald-200/60 flex items-center gap-2 shadow-xs">

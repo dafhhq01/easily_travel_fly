@@ -112,11 +112,12 @@
                             class="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center flex-shrink-0">
                             <i data-lucide="message-square-text" class="w-5 h-5"></i>
                         </div>
-                        <div>
+                        <div class="min-w-0 flex-1">
                             <h3 class="text-[10px] font-extrabold text-slate-900 uppercase tracking-wider mb-1">Informasi
                                 Penting</h3>
-                            <p class="text-xs text-slate-600 font-medium leading-relaxed whitespace-pre-line">
-                                {{ $booking->admin_notes }}</p>
+                            <p class="text-xs text-slate-600 font-medium leading-relaxed whitespace-pre-line break-words">
+                                {{ $booking->admin_notes }}
+                            </p>
                         </div>
                     </div>
                 @endif
@@ -292,32 +293,35 @@
     </main>
 
     <div id="ticketModal" class="hidden fixed inset-0 z-50 flex items-center justify-center px-4">
-    <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity" onclick="closeTicketModal()"></div>
-    <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-xl relative z-10 transform scale-95 transition-all duration-200 flex flex-col gap-4">
-        <div class="flex items-center gap-3">
-            <div class="bg-blue-50 text-blue-600 p-2.5 rounded-xl">
-                <i data-lucide="file-text" class="w-5 h-5"></i>
-            </div>
-            <div>
-                <h3 class="text-sm font-extrabold text-slate-900">E-Ticket Tersedia</h3>
-                <p class="text-[10px] text-slate-500 uppercase tracking-wide font-bold">Apa yang ingin Anda lakukan?</p>
-            </div>
+        <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity" onclick="closeTicketModal()">
         </div>
+        <div
+            class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-xl relative z-10 transform scale-95 transition-all duration-200 flex flex-col gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-50 text-blue-600 p-2.5 rounded-xl">
+                    <i data-lucide="file-text" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-extrabold text-slate-900">E-Ticket Tersedia</h3>
+                    <p class="text-[10px] text-slate-500 uppercase tracking-wide font-bold">Apa yang ingin Anda lakukan?
+                    </p>
+                </div>
+            </div>
 
-        <div class="flex flex-col gap-2.5 mt-2">
-                    <a href="{{ $booking->ticket_file_path ? asset('storage/' . $booking->ticket_file_path) : '#' }}" 
+            <div class="flex flex-col gap-2.5 mt-2">
+                <a href="{{ $booking->ticket_file_path ? asset('storage/' . $booking->ticket_file_path) : '#' }}"
                     target="_blank"
                     class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs py-3 rounded-xl text-center transition">
                     Lihat Langsung
-                    </a>
-                    <a href="{{ $booking->ticket_file_path ? asset('storage/' . $booking->ticket_file_path) : '#' }}" 
+                </a>
+                <a href="{{ $booking->ticket_file_path ? asset('storage/' . $booking->ticket_file_path) : '#' }}"
                     download="E-Ticket-{{ $booking->booking_code }}.pdf"
                     class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-3 rounded-xl text-center transition shadow-sm">
                     Unduh PDF
-                    </a>
-                </div>
+                </a>
             </div>
         </div>
+    </div>
 
 
     <script>

@@ -119,7 +119,7 @@ class DashboardController extends Controller
             ]);
 
             DB::commit();
-            return redirect()->route('admin.dashboard')->with('success', 'Status pesanan & pembayaran berhasil diperbarui!');
+            return back()->with('success', 'Perubahan status dan catatan berhasil disimpan!');
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->withErrors('Gagal memperbarui status: ' . $e->getMessage());
@@ -131,8 +131,19 @@ class DashboardController extends Controller
      */
     public function uploadTicket(Request $request, $id)
     {
+        // 1. Validasi dengan batas 5MB (5120 KB) & pesan error custom berbahasa Indonesia
         $request->validate([
-            'ticket_file' => 'required|mimes:pdf|max:10000',
+            'ticket_file' => [
+                'required',
+                'file',
+                'mimes:pdf',
+                'max:5120', // Maksimal 5 MB
+            ],
+        ], [
+            'ticket_file.required' => 'Wajib memilih file e-tiket PDF sebelum menekan tombol upload.',
+            'ticket_file.mimes'    => 'Format file ditolak! Dokumen e-tiket wajib berformat PDF.',
+            'ticket_file.max'      => 'Ukuran file e-tiket terlalu besar! Maksimal ukuran file adalah 5 MB.',
+            'ticket_file.file'     => 'File yang diupload tidak valid atau rusak.',
         ]);
 
         $booking = Booking::findOrFail($id);
@@ -145,14 +156,14 @@ class DashboardController extends Controller
 
             $filePath = $request->file('ticket_file')->store('etickets', 'public');
 
-            // SEKARANG SINKRON: Paksa kedua kolom status lunas & terupload naik bersamaan
+            // SINKRON: Paksa kedua kolom status lunas & terupload naik bersamaan
             $booking->update([
                 'ticket_file_path' => $filePath,
-                'payment_status'   => 'Success', // <--- TAMBAHKAN INI AGAR SINKRON
+                'payment_status'   => 'Success',
                 'order_status'     => 'Ticket Uploaded'
             ]);
 
-            // 2. Baru catat riwayatnya ke tabel log
+            // Catat riwayatnya ke tabel log
             OrderStatusLog::create([
                 'booking_id'  => $booking->id,
                 'from_status' => $oldStatus,
@@ -164,6 +175,6 @@ class DashboardController extends Controller
             return back()->with('success', 'E-Tiket PDF berhasil di-upload dan status otomatis diperbarui!');
         }
 
-        return back()->withErrors('Gagal mengupload file.');
+        return back()->withErrors(['ticket_file' => 'Terjadi kesalahan sistem saat memproses file. Silakan coba lagi.']);
     }
 }

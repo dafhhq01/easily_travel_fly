@@ -49,11 +49,25 @@
             <p class="text-xs text-slate-400 mt-0.5">Rilis jadwal penerbangan baru, atur konfigurasi kelas, dan modifikasi kluster harga tiket.</p>
         </div>
 
-        <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
+        <div id="formCard" class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm transition-all duration-300">
             <div class="flex items-center gap-2 mb-5 pb-3 border-b border-slate-100">
                 <i data-lucide="plus-circle" class="w-4 h-4 text-red-500"></i>
                 <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">Terbitkan Jadwal & Harga Baru</h2>
             </div>
+
+            @if($errors->any())
+                <div class="bg-red-50 text-red-700 p-4 rounded-xl text-xs font-bold border border-red-200 mb-6 shadow-xs">
+                    <div class="flex items-center gap-2 mb-1.5">
+                        <i data-lucide="alert-circle" class="w-4 h-4 text-red-500"></i>
+                        <span>Gagal Menerbitkan Jadwal! Periksa kesalahan berikut:</span>
+                    </div>
+                    <ul class="list-disc list-inside font-semibold text-slate-600 pl-5 space-y-1">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
             @if(session('success'))
                 <div class="bg-emerald-50 text-emerald-700 p-3.5 rounded-xl text-xs font-bold border border-emerald-200/60 mb-6 flex items-center gap-2 shadow-xs">
@@ -62,7 +76,7 @@
                 </div>
             @endif
 
-            <form action="{{ route('admin.flights.store') }}" method="POST" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <form action="{{ route('admin.flights.store') }}" method="POST" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                 @csrf
                 <div class="flex flex-col gap-1.5">
                     <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Maskapai</label>
@@ -103,6 +117,13 @@
                         <input type="number" name="price" placeholder="1250000" required
                             class="w-full bg-slate-50 border border-slate-200/60 rounded-xl pl-9 pr-3.5 py-2.5 text-xs font-extrabold text-slate-900 outline-none hover:bg-slate-100/50 focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                     </div>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Ulangi Selama (Hari)</label>
+                    <input type="number" name="repeat_days" value="1" min="1" max="60" required
+                        class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900 outline-none focus:bg-white focus:border-slate-900 transition">
+                    <span class="text-[9px] text-slate-400 px-1 font-medium">1 = Hanya hari ini</span>
                 </div>
 
                 <div class="flex flex-col gap-1.5">
@@ -166,12 +187,20 @@
         </div>
 
         <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
-            <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-white">
+            <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white">
                 <div class="flex items-center gap-2">
-                    <i data-lucide="database" class="w-4 h-4 text-slate-400"></i>
-                    <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">Katalog Penerbangan Aktif</h2>
+                    <a href="{{ route('admin.flights.index', ['tab' => 'active']) }}" 
+                       class="px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 {{ $tab == 'active' ? 'bg-slate-950 text-white shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-600' }}">
+                       <i data-lucide="calendar-check" class="w-3.5 h-3.5 {{ $tab == 'active' ? 'text-red-500' : 'text-slate-400' }}"></i>
+                       <span>Katalog Aktif</span>
+                    </a>
+                    <a href="{{ route('admin.flights.index', ['tab' => 'expired']) }}" 
+                       class="px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 {{ $tab == 'expired' ? 'bg-slate-950 text-white shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-600' }}">
+                       <i data-lucide="history" class="w-3.5 h-3.5 {{ $tab == 'expired' ? 'text-red-500' : 'text-slate-400' }}"></i>
+                       <span>Riwayat Kedaluwarsa</span>
+                    </a>
                 </div>
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider bg-slate-50 border border-slate-100 px-2.5 py-1 rounded-full">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider bg-slate-50 border border-slate-100 px-3 py-1 rounded-full self-start sm:self-auto">
                     {{ count($flights) }} Rute Terjadwal
                 </span>
             </div>
@@ -190,7 +219,7 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-slate-700 font-medium">
                         @foreach($flights as $f)
-                            <tr class="hover:bg-slate-50/50 transition duration-150">
+                            <tr class="hover:bg-slate-50/50 transition duration-150 {{ $tab == 'expired' ? 'opacity-70 bg-slate-50/30' : '' }}">
                                 <td class="py-4 px-6 flex items-center gap-3">
                                     <div class="w-10 h-10 bg-white border border-slate-100 rounded-xl p-1.5 flex items-center justify-center shadow-sm">
                                         <img src="{{ asset('storage/' . $f->airline->logo_path) }}" class="w-full h-full object-contain">
@@ -231,7 +260,13 @@
                                     <span class="text-slate-400 text-xs font-normal mr-0.5">IDR</span>{{ number_format($f->price, 0, ',', '.') }}
                                 </td>
                                 <td class="py-4 px-6 text-center">
-                                    <div class="flex items-center justify-center gap-2">
+                                    <div class="flex items-center justify-center gap-1.5">
+                                        <button type="button" 
+                                            onclick="duplicateFlight('{{ $f->airline_id }}', '{{ str_replace('\'', '', $f->flight_number) }}', '{{ $f->class }}', '{{ $f->price }}', '{{ $f->departure_airport_id }}', '{{ $f->arrival_airport_id }}', '{{ str_replace('\'', '', $f->airplane_name) }}', '{{ $f->available_seats }}')"
+                                            class="inline-flex items-center bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-500 text-slate-700 hover:text-emerald-700 text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition active:scale-95 shadow-xs cursor-pointer" title="Duplikat ke form atas">
+                                            <i data-lucide="copy" class="w-3 h-3"></i>
+                                        </button>
+
                                         <a href="{{ route('admin.flights.edit', $f->id) }}"
                                             class="inline-flex items-center bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-bold px-3 py-1.5 rounded-xl transition active:scale-95 shadow-xs">
                                             Edit
@@ -255,7 +290,7 @@
                                 <td colspan="6" class="text-center py-12 text-slate-400 font-semibold">
                                     <div class="flex flex-col items-center justify-center gap-2">
                                         <i data-lucide="package-open" class="w-6 h-6 text-slate-300"></i>
-                                        <span>Belum ada manifest penerbangan terjadwal.</span>
+                                        <span>Belum ada manifest penerbangan pada kategori ini.</span>
                                     </div>
                                 </td>
                             </tr>
@@ -300,6 +335,35 @@
         lucide.createIcons();
 
         let activeFormId = null;
+
+        // FUNGSI DUPLIKAT KE FORM ATAS (SOLUSI 1)
+        function duplicateFlight(airlineId, flightNumber, flightClass, price, depAirport, arrAirport, airplaneName, seats) {
+            // 1. Scroll mulus ke atas
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // 2. Isi nilai ke form
+            document.querySelector('select[name="airline_id"]').value = airlineId;
+            document.querySelector('input[name="flight_number"]').value = flightNumber;
+            document.querySelector('select[name="class"]').value = flightClass;
+            document.querySelector('input[name="price"]').value = price;
+            document.querySelector('select[name="departure_airport_id"]').value = depAirport;
+            document.querySelector('select[name="arrival_airport_id"]').value = arrAirport;
+            document.querySelector('input[name="airplane_name"]').value = airplaneName;
+            document.querySelector('input[name="available_seats"]').value = seats;
+            
+            // 3. Reset ulangi hari ke 1 dan kosongkan tanggal agar admin mengisi jadwal baru
+            document.querySelector('input[name="repeat_days"]').value = 1;
+            document.querySelector('input[name="departure_time"]').value = '';
+            document.querySelector('input[name="arrival_time"]').value = '';
+            document.querySelector('input[name="departure_time"]').focus();
+
+            // 4. Efek visual animasi highlight pada form box
+            const formCard = document.getElementById('formCard');
+            formCard.classList.add('ring-4', 'ring-emerald-400/50', 'bg-emerald-50/10');
+            setTimeout(() => {
+                formCard.classList.remove('ring-4', 'ring-emerald-400/50', 'bg-emerald-50/10');
+            }, 1500);
+        }
 
         function openDeleteModal(id, flightNumber) {
             activeFormId = 'delete-form-' + id;

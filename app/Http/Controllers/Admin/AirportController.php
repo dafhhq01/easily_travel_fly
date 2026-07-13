@@ -16,13 +16,17 @@ class AirportController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        // 1. Tampung hasil validasi ke dalam variabel $validated
+        $validated = $request->validate([
             'airport_name' => 'required|string|max:255',
             'iata_code'    => 'required|string|max:5|unique:airports,iata_code',
             'city_name'    => 'required|string|max:255',
+            'country'      => 'required|string|max:255',
         ]);
 
-        Airport::create($request->all());
+        // 2. Masukkan HANYA data yang sudah divalidasi ke database (bebas dari _token)
+        Airport::create($validated);
+
         return back()->with('success', 'Bandara baru berhasil ditambahkan!');
     }
 

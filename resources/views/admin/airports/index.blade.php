@@ -81,6 +81,12 @@
                         <input type="text" name="city_name" placeholder="Contoh: Jakarta" required 
                             class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none hover:bg-slate-100/50 focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                     </div>
+
+                    <div class="flex flex-col gap-1.5">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Negara</label>
+                        <input type="text" name="country" value="Indonesia" placeholder="Contoh: Indonesia, Singapura" required 
+                            class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none hover:bg-slate-100/50 focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
+                    </div>
                     
                     <button type="submit" class="w-full bg-slate-950 hover:bg-red-500 text-white font-bold text-xs py-3 rounded-xl transition-all duration-200 active:scale-95 shadow-sm flex items-center justify-center gap-2 mt-2 cursor-pointer group">
                         <span>Simpan Bandara</span>
@@ -117,7 +123,7 @@
                                     {{ $ap->airport_name }}
                                 </td>
                                 <td class="py-4 px-6 text-slate-600 font-semibold">
-                                    {{ $ap->city_name }}
+                                    {{ $ap->city_name }}, <span class="text-slate-400 font-normal">{{ $ap->country }}</span>
                                 </td>
                                 <td class="py-4 px-6">
                                     <span class="bg-blue-50 border border-blue-100/60 text-blue-600 font-extrabold font-mono text-[11px] px-2.5 py-1 rounded-md tracking-wider">
