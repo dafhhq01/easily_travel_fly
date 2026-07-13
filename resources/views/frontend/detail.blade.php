@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Detail Penerbangan — Easily Travel</title>
+    <title>Detail Penerbangan — Easily Travel Fly</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -201,7 +201,7 @@
                         <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">Opsi Tambahan (Add-ons)</h2>
                     </div>
                     <p class="text-xs text-slate-400 mb-5 pl-6">Tingkatkan proteksi dan kuota bagasi jaminan aman
-                        perjalanan jastip kamu.</p>
+                        perjalanan kamu.</p>
 
                     <div class="flex flex-col gap-4">
                         <label

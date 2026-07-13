@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Isi Data Penumpang — Easily Travel</title>
+    <title>Isi Data Penumpang — Easily Travel Fly</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -87,7 +87,7 @@
                             <i data-lucide="contact" class="w-4 h-4 text-red-500"></i>
                             <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">Data Pemesan (Kontak)</h2>
                         </div>
-                        <p class="text-xs text-slate-400 mb-5 pl-6 font-medium">E-Tiket resmi dan invoice rekap jastip
+                        <p class="text-xs text-slate-400 mb-5 pl-6 font-medium">E-Tiket resmi dan invoice rekap
                             penerbangan akan dikirim terpusat ke kontak ini.</p>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -474,7 +474,7 @@
 
                     <button type="submit"
                         class="w-full bg-slate-950 hover:bg-red-500 text-white font-bold text-xs py-4 rounded-xl transition-all duration-200 active:scale-95 shadow-sm flex items-center justify-center gap-2 cursor-pointer group">
-                        <span>Simpan & Amankan Tiket Jastip Saya</span>
+                        <span>Simpan & Amankan Tiket Saya</span>
                         <i data-lucide="arrow-right"
                             class="w-4 h-4 group-hover:translate-x-0.5 transition-transform"></i>
                     </button>

@@ -56,15 +56,15 @@
                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 sm:gap-4">
                     <span class="text-[11px] sm:text-xs text-slate-400">No. TDPSE</span>
                     <span
-                        class="text-xs sm:text-sm font-semibold text-white text-right">023734.01/DJAI.PSE/05/2026</span>
+                        class="text-xs sm:text-sm font-semibold text-white text-right"></span>
                 </div>
                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 sm:gap-4">
                     <span class="text-[11px] sm:text-xs text-slate-400">NIB</span>
-                    <span class="text-xs sm:text-sm font-semibold text-white text-right">1805260124976</span>
+                    <span class="text-xs sm:text-sm font-semibold text-white text-right"></span>
                 </div>
                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 sm:gap-4">
                     <span class="text-[11px] sm:text-xs text-slate-400">Nama Usaha</span>
-                    <span class="text-xs sm:text-sm font-semibold text-white text-right">PT One Central Ticketing</span>
+                    <span class="text-xs sm:text-sm font-semibold text-white text-right">PT Easily Travel Fly</span>
                 </div>
                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 sm:gap-4">
                     <span class="text-[11px] sm:text-xs text-slate-400">KBLI</span>
@@ -73,7 +73,7 @@
                 </div>
                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 sm:gap-4">
                     <span class="text-[11px] sm:text-xs text-slate-400">Tanggal Terbit</span>
-                    <span class="text-xs sm:text-sm font-semibold text-white text-right">29 Mei 2026</span>
+                    <span class="text-xs sm:text-sm font-semibold text-white text-right"></span>
                 </div>
             </div>
 

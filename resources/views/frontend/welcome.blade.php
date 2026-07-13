@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Easily Travel — Jastip Tiket Pesawat Premium</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <title>Easily Travel Fly — Tiket Pesawat Premium</title>
+    @vite('resources/css/app.css')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
@@ -179,7 +179,7 @@
                 <!-- Paragraph: Ukuran font disesuaikan -->
                 <p
                     class="text-sm md:text-lg text-white/70 max-w-xl md:max-w-2xl mx-auto font-normal mb-8 md:mb-10 px-2">
-                    Platform katalog tiket pesawat dengan penawaran harga terbaik, proteksi penuh, dan transparansi
+                    Platform tiket pesawat dengan penawaran harga terbaik, proteksi penuh, dan transparansi
                     tanpa biaya tersembunyi.
                 </p>
 

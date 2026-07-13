@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Saya — Easily Travel</title>
+    <title>Dashboard Saya — Easily Travel Fly</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -75,7 +75,7 @@
                     <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
                 </div>
                 <div>
-                    <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Riwayat Pesanan Jastip</h1>
+                    <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Riwayat Pesanan Tiket</h1>
                     <p class="text-xs text-slate-400 font-medium mt-0.5">Pantau status validasi tiket penerbangan dan
                         kelola tagihan pembayaran Anda.</p>
                 </div>
@@ -163,7 +163,7 @@
                     </div>
                     <h3 class="text-base font-bold text-slate-900 tracking-tight">Belum Ada Riwayat Penerbangan</h3>
                     <p class="text-xs text-slate-400 font-medium max-w-xs mx-auto leading-relaxed">Anda belum pernah
-                        melakukan transaksi pemesanan tiket jastip armada penerbangan apa pun.</p>
+                        melakukan transaksi pemesanan tiket armada penerbangan apa pun.</p>
                     <a href="/"
                         class="bg-slate-950 hover:bg-red-500 text-white font-bold text-xs px-6 py-3 rounded-xl mt-3 transition active:scale-95 shadow-sm">
                         Cari Rute Tiket Sekarang

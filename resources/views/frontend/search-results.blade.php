@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hasil Pencarian Penerbangan — Easily Travel</title>
+    <title>Hasil Pencarian Penerbangan — Easily Travel Fly</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -228,7 +228,7 @@
                     </div>
                     <h3 class="text-base font-bold text-slate-900 tracking-tight">Tidak Ada Jadwal Penerbangan</h3>
                     <p class="text-xs text-slate-400 max-w-sm mx-auto mt-1 font-medium leading-relaxed">
-                        Maaf, katalog jastip armada untuk tanggal ini belum tersedia. Silakan pilih tanggal lain di slider
+                        Maaf, katalog armada untuk tanggal ini belum tersedia. Silakan pilih tanggal lain di slider
                         atas atau cek rekomendasi katalog di bawah.
                     </p>
                     <a href="{{ route('home') }}"
@@ -559,7 +559,7 @@
                         <i data-lucide="shield-check" class="w-4 h-4"></i>
                     </div>
                     <div>
-                        <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Proteksi Penuh Jastip
+                        <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Proteksi Penuh Tiket
                         </h3>
                         <p class="text-[11px] text-slate-400 leading-relaxed font-medium mt-1">Asuransi kompensasi penuh
                             jika terjadi kendala rute dari maskapai resmi.</p>
@@ -603,8 +603,8 @@
 
                 <div class="flex flex-col gap-3 font-medium text-xs text-slate-500">
                     <div class="p-3.5 bg-slate-50 border border-slate-100/30 rounded-xl flex flex-col gap-1">
-                        <span class="font-extrabold text-slate-950 text-xs">Bagaimana cara kerja pembelian tiket jastip
-                            di Easily Travel?</span>
+                        <span class="font-extrabold text-slate-950 text-xs">Bagaimana cara kerja pembelian tiket
+                            di Easily Travel Fly?</span>
                         <p class="text-[11px] text-slate-400 leading-relaxed mt-0.5">Sistem kami akan mencarikan jadwal
                             maskapai penerbangan terbaik, mengamankan data manifes KTP/Paspor Anda, dan menerbitkan
                             e-ticket PDF resmi.</p>

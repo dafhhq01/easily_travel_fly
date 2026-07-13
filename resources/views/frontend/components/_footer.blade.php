@@ -7,7 +7,7 @@
         <!-- ========================================== -->
         <!-- 1. METODE PEMBAYARAN                       -->
         <!-- ========================================== -->
-        <div class="mb-16">
+        {{-- <div class="mb-16">
             <h3 class="text-xs font-bold text-slate-400 tracking-widest uppercase mb-6">
                 Metode Pembayaran
             </h3>
@@ -83,7 +83,7 @@
             <p class="mt-4 text-xs sm:text-sm text-slate-400">
                 Semua pembayaran diproses melalui Virtual Account untuk keamanan transaksi Anda.
             </p>
-        </div>
+        </div> --}}
 
         <!-- Garis Pembatas -->
         <div class="w-full h-px bg-slate-800 mb-12"></div>
@@ -97,8 +97,7 @@
             <div class="col-span-1 md:col-span-5 lg:col-span-5">
                 <!-- Logo Perusahaan -->
                 <a href="#" class="inline-block mb-6">
-                    <img src="https://placehold.co/180x60/1e293b/ffffff?text=LOGO+TIKET+KAMU" alt="Logo"
-                        class="h-12 object-contain">
+                    <img src="{{ asset('storage/logos/logo.jpeg') }}" alt="Logo" class="h-12 object-contain">
                 </a>
 
                 <p class="text-sm text-slate-300 leading-relaxed mb-6 pe-4">
@@ -107,9 +106,9 @@
                 </p>
 
                 <div class="space-y-2 text-sm text-slate-400 mb-8">
-                    <p>Ruko Marbella 2 Blok D5 No. 3, Batam 29465</p>
-                    <p>085545824977</p>
-                    <p>ptonecentralticketing@gmail.com</p>
+                    <p>Jl. Ahmad Yani, Muka Kuning, Sei Beduk, Batam, Kepulauan Riau</p>
+                    <p>+6281356148674</p>
+                    <p>easilytravelfly@gmail.com</p>
                 </div>
 
                 <!-- Social Media Icons -->
@@ -156,7 +155,8 @@
                 <ul class="space-y-3">
                     <li><a href="#section-form" class="text-sm text-slate-400 hover:text-red-500 transition-colors">Cari
                             Penerbangan</a></li>
-                    <li><a href="{{ route('dashboard') }}" class="text-sm text-slate-400 hover:text-red-500 transition-colors">Kelola
+                    <li><a href="{{ route('dashboard') }}"
+                            class="text-sm text-slate-400 hover:text-red-500 transition-colors">Kelola
                             Pemesanan</a></li>
                 </ul>
             </div>
@@ -166,7 +166,9 @@
                 <h4 class="text-sm font-bold text-white mb-5 uppercase tracking-wider">Bantuan</h4>
                 <ul class="space-y-3">
                     <li><a href="#" class="text-sm text-slate-400 hover:text-red-500 transition-colors">FAQ</a></li>
-                    <li><a href="#" class="text-sm text-slate-400 hover:text-red-500 transition-colors">Hubungi Kami</a>
+                    <li> <a href="https://wa.me/6281356148674?text=Halo%20Admin%20Easily%20Travel%20Fly,%20saya%20butuh%20bantuan."
+                            target="_blank" rel="noopener noreferrer"
+                            class="text-sm text-slate-400 hover:text-red-500 transition-colors">Hubungi Kami</a>
                     </li>
                     <li><a href="#" class="text-sm text-slate-400 hover:text-red-500 transition-colors">Syarat &
                             Ketentuan</a></li>
@@ -184,7 +186,7 @@
         <!-- 3. COPYRIGHT BAR                           -->
         <!-- ========================================== -->
         <div class="flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-slate-500">
-            <p>&copy; {{ date('Y') }} One Central Ticketing. All rights reserved.</p>
+            <p>&copy; {{ date('Y') }} Easily Travel Fly. All rights reserved.</p>
             <div class="flex gap-4 sm:gap-6">
                 <a href="#" class="hover:text-red-500 transition-colors">Syarat & Ketentuan</a>
                 <a href="#" class="hover:text-red-500 transition-colors">Kebijakan Privasi</a>
@@ -196,7 +198,8 @@
 <!-- FLOATING CHAT BUTTONS (Opsional, bawaan dari gambar referensi) -->
 <div class="fixed bottom-6 right-6 z-50 flex flex-col gap-3">
     <!-- Tombol WhatsApp -->
-    <a href="#"
+    <a href="https://wa.me/6281356148674?text=Halo%20Admin%20Easily%20Travel%20Fly,%20saya%20butuh%20bantuan."
+        target="_blank" rel="noopener noreferrer"
         class="w-12 h-12 bg-slate-700/80 backdrop-blur-sm border border-slate-600 rounded-full flex items-center justify-center text-white hover:bg-green-500 hover:border-green-500 shadow-lg shadow-black/20 transition-all duration-300">
         <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <path

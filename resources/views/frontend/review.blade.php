@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Review Pesanan Jastip — Easily Travel</title>
+    <title>Review Pesanan Tiket — Easily Travel Fly</title>
     <!-- Tailwind CSS v4 -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -83,7 +83,7 @@
                         <i data-lucide="clock" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h1 class="text-base font-extrabold text-slate-900 tracking-tight">Amankan Tiket Jastip Anda
+                        <h1 class="text-base font-extrabold text-slate-900 tracking-tight">Amankan Tiket Anda
                             Sekarang</h1>
                         <p class="text-xs text-slate-400 font-medium mt-0.5">
                             Kode Booking Anda: <span
@@ -224,15 +224,23 @@
                         </div>
 
                         <div class="w-full">
+                            {{--
                             <button type="button" id="pay-button"
                                 class="w-full bg-slate-950 hover:bg-red-500 text-white font-bold text-xs py-4 rounded-xl transition-all duration-200 active:scale-95 shadow-sm flex items-center justify-center gap-2 cursor-pointer group">
                                 <i data-lucide="credit-card" class="w-4 h-4"></i>
                                 <span>Bayar via Midtrans Sekarang</span>
                             </button>
+                            --}}
+
+                            <button type="button" id="wa-pay-button"
+                                class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-4 rounded-xl transition-all duration-200 active:scale-95 shadow-sm flex items-center justify-center gap-2 cursor-pointer group">
+                                <i data-lucide="message-square" class="w-4 h-4"></i>
+                                <span>Konfirmasi & Bayar via WhatsApp</span>
+                            </button>
                         </div>
 
                         <p class="text-[10px] text-center text-slate-400 font-medium leading-relaxed mt-4 px-1">
-                            Sistem jastip tiket Easily Travel menjamin enkripsi data end-to-end aman. Tiket otomatis
+                            Sistem tiket Easily Travel Fly menjamin enkripsi data end-to-end aman. Tiket otomatis
                             terbit setelah pembayaran tervalidasi Midtrans.
                         </p>
                     </div>
@@ -258,7 +266,8 @@
                     <h3 class="text-sm font-extrabold text-slate-900 tracking-tight">Transaksi Belum Selesai</h3>
                     <p class="text-xs text-slate-500 leading-relaxed">
                         Anda menutup halaman pembayaran sebelum menyelesaikan transaksi. Jangan khawatir, pesanan Anda
-                        tetap tersimpan dan tiket jastip Anda dapat dibayar kapan saja melalui menu <span class="font-bold"> Dashboard.</span>
+                        tetap tersimpan dan tiket Anda dapat dibayar kapan saja melalui menu <span
+                            class="font-bold"> Dashboard.</span>
                     </p>
                 </div>
             </div>
@@ -296,50 +305,85 @@
         }
 
         // MIDTRANS PAY INTEGRATION
-        const payButton = document.getElementById('pay-button');
+        // const payButton = document.getElementById('pay-button');
 
-        payButton.addEventListener('click', function () {
-            payButton.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Memuat Pembayaran...`;
-            lucide.createIcons();
-            payButton.disabled = true;
+        // payButton.addEventListener('click', function () {
+        //     payButton.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Memuat Pembayaran...`;
+        //     lucide.createIcons();
+        //     payButton.disabled = true;
 
-            fetch("{{ route('checkout.payment.token', $booking->id) }}")
-                .then(response => response.json())
-                .then(data => {
-                    // Reset Button State
-                    payButton.innerHTML = `<i data-lucide="credit-card" class="w-4 h-4"></i> <span>Bayar via Midtrans Sekarang</span>`;
-                    lucide.createIcons();
-                    payButton.disabled = false;
+        //     fetch("{{ route('checkout.payment.token', $booking->id) }}")
+        //         .then(response => response.json())
+        //         .then(data => {
+        //             // Reset Button State
+        //             payButton.innerHTML = `<i data-lucide="credit-card" class="w-4 h-4"></i> <span>Bayar via Midtrans Sekarang</span>`;
+        //             lucide.createIcons();
+        //             payButton.disabled = false;
 
-                    if (data.token) {
-                        window.snap.pay(data.token, {
-                            onSuccess: function (result) {
-                                alert("Pembayaran sukses! Tiket jastip Anda segera diproses.");
-                                window.location.href = "{{ route('dashboard') }}";
-                            },
-                            onPending: function (result) {
-                                alert("Menunggu pembayaran Anda.");
-                                window.location.href = "{{ route('dashboard') }}";
-                            },
-                            onError: function (result) {
-                                alert("Pembayaran gagal, mohon coba kembali.");
-                            },
-                            onClose: function () {
-                                // Panggil fungsi pemicu custom modal pop-up buatan kita
-                                openCancelModal();
-                            }
-                        });
-                    } else {
-                        alert('Gagal mengambil token pembayaran: ' + data.error);
-                    }
-                })
-                .catch(error => {
-                    alert('Terjadi kesalahan koneksi sistem.');
-                    payButton.innerHTML = `<i data-lucide="credit-card" class="w-4 h-4"></i> <span>Bayar via Midtrans Sekarang</span>`;
-                    lucide.createIcons();
-                    payButton.disabled = false;
-                });
-        });
+        //             if (data.token) {
+        //                 window.snap.pay(data.token, {
+        //                     onSuccess: function (result) {
+        //                         alert("Pembayaran sukses! Tiket Anda segera diproses.");
+        //                         window.location.href = "{{ route('dashboard') }}";
+        //                     },
+        //                     onPending: function (result) {
+        //                         alert("Menunggu pembayaran Anda.");
+        //                         window.location.href = "{{ route('dashboard') }}";
+        //                     },
+        //                     onError: function (result) {
+        //                         alert("Pembayaran gagal, mohon coba kembali.");
+        //                     },
+        //                     onClose: function () {
+        //                         // Panggil fungsi pemicu custom modal pop-up buatan kita
+        //                         openCancelModal();
+        //                     }
+        //                 });
+        //             } else {
+        //                 alert('Gagal mengambil token pembayaran: ' + data.error);
+        //             }
+        //         })
+        //         .catch(error => {
+        //             alert('Terjadi kesalahan koneksi sistem.');
+        //             payButton.innerHTML = `<i data-lucide="credit-card" class="w-4 h-4"></i> <span>Bayar via Midtrans Sekarang</span>`;
+        //             lucide.createIcons();
+        //             payButton.disabled = false;
+        //         });
+        // });
+
+
+        // =========================================================================
+        // [OPSI 2: WHATSAPP PAY INTEGRATION - AKTIF SEMENTARA]
+        // =========================================================================
+        const waButton = document.getElementById('wa-pay-button');
+        if (waButton) {
+            waButton.addEventListener('click', function () {
+                // Ambil nomor WA dari env atau gunakan default jika belum diatur
+                const adminPhone = "{{ env('ADMIN_WA_NUMBER', '6281234567890') }}";
+                
+                // Format tanggal keberangkatan agar rapi
+                const deptDate = "{{ \Carbon\Carbon::parse($booking->flight->departure_time)->translatedFormat('d M Y, H:i') }}";
+                
+                // Rakit pesan otomatis yang rapi dan mudah dibaca oleh Admin
+                let message = `*HALO ADMIN EASILY TRAVEL FLY* ✈️\n\n`;
+                message += `Saya ingin melakukan pembayaran untuk pesanan tiket dengan detail berikut:\n\n`;
+                message += `🏷️ *Kode Booking:* ${ "{{ $booking->booking_code }}" }\n`;
+                message += `🛫 *Rute:* ${ "{{ $booking->flight->departureAirport->city_name }}" } (${ "{{ $booking->flight->departureAirport->iata_code }}" }) ➔ ${ "{{ $booking->flight->arrivalAirport->city_name }}" } (${ "{{ $booking->flight->arrivalAirport->iata_code }}" })\n`;
+                message += `📅 *Keberangkatan:* ${deptDate}\n`;
+                message += `👥 *Jumlah Penumpang:* ${ "{{ $booking->passengers->count() }}" } Orang\n`;
+                message += `💰 *Total Tagihan:* *IDR ${ "{{ number_format($booking->total_price, 0, ',', '.') }}" }*\n\n`;
+                message += `Mohon informasi nomor rekening / e-wallet untuk proses transfer pembayaran. Terima kasih!`;
+
+                // Buka WhatsApp di tab/aplikasi baru
+                const waUrl = `https://wa.me/${adminPhone}?text=${encodeURIComponent(message)}`;
+                window.open(waUrl, '_blank');
+                
+                // Peringatkan user untuk mengecek dashboard
+                setTimeout(() => {
+                    alert("Pesan telah diarahkan ke WhatsApp Admin. Setelah melakukan pembayaran, status pesanan Anda akan diperbarui oleh Admin dan dapat dicek pada menu Dashboard.");
+                    window.location.href = "{{ route('dashboard') }}";
+                }, 1000);
+            });
+        }
 
 
         // FUNGSI KONTROL CUSTOM MODAL MIDTRANS CLOSE WARNING

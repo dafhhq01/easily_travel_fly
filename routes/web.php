@@ -64,7 +64,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Tampilan list pesanan & statistik
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     
-    // Tampilan detail manifest data penumpang jastip
+    // Tampilan detail manifest data penumpang
     Route::get('/order/{id}', [DashboardController::class, 'show'])->name('order.show');
     
     // Proses update status pesanan

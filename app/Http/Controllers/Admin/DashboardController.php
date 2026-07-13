@@ -89,36 +89,37 @@ class DashboardController extends Controller
 
         DB::beginTransaction();
         try {
-            // JIKA ADMIN MENGUBAH KE PAID, MAKA STATUS PEMBAYARAN JUGA HARUS IKUT SUCCESS/PAID
-            // $paymentStatus = $booking->payment_status;
-            // if ($request->order_status === 'Paid' || $request->order_status === 'Completed' || $request->order_status === 'Ticket Uploaded') {
-            //     $paymentStatus = 'Success';
-            // } elseif ($request->order_status === 'Cancelled') {
-            //     $paymentStatus = 'Failed/Expired';
-            // }
+            // --- SINKRONISASI STATUS UNTUK PEMBAYARAN MANUAL VIA WA ---
+            $paymentStatus = $booking->payment_status;
+            $paidAt = $booking->paid_at;
+
+            if (in_array($request->order_status, ['Paid', 'Completed', 'Ticket Uploaded'])) {
+                $paymentStatus = 'Success';
+                $paidAt = $paidAt ?? now(); // Isi waktu bayar jika belum ada
+            } elseif ($request->order_status === 'Cancelled') {
+                $paymentStatus = 'Failed/Expired';
+            }
+            // ------------------------------------------------------------
 
             // Update kedua kolom status di database secara bersamaan
             $booking->update([
-                // 'payment_status' => $paymentStatus,
+                'payment_status' => $paymentStatus,
                 'order_status'   => $request->order_status,
                 'admin_notes'    => $request->admin_notes,
+                'paid_at'        => $paidAt,
             ]);
 
-            if ($request->order_status === 'Cancelled') {
-                $booking->update(['payment_status' => 'Failed']);
-            }
-
-            // Catat perubahan ke tabel order_status_logs (Audit Trail)[cite: 1]
+            // Catat perubahan ke tabel order_status_logs (Audit Trail)
             OrderStatusLog::create([
                 'booking_id'  => $booking->id,
                 'from_status' => $oldStatus,
                 'to_status'   => $request->order_status,
                 'changed_by'  => auth()->id(),
-                'note'        => $request->admin_notes ?? 'Status manual update by Admin',
+                'note'        => $request->admin_notes ?? 'Status manual update by Admin via WhatsApp workflow',
             ]);
 
             DB::commit();
-            return redirect()->route('admin.dashboard')->with('success', 'Status pesanan berhasil diperbarui!');
+            return redirect()->route('admin.dashboard')->with('success', 'Status pesanan & pembayaran berhasil diperbarui!');
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->withErrors('Gagal memperbarui status: ' . $e->getMessage());
