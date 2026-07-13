@@ -364,13 +364,13 @@
                 const deptDate = "{{ \Carbon\Carbon::parse($booking->flight->departure_time)->translatedFormat('d M Y, H:i') }}";
                 
                 // Rakit pesan otomatis yang rapi dan mudah dibaca oleh Admin
-                let message = `*HALO ADMIN EASILY TRAVEL FLY* ✈️\n\n`;
+                let message = `*HALO ADMIN EASILY TRAVEL FLY* \n\n`;
                 message += `Saya ingin melakukan pembayaran untuk pesanan tiket dengan detail berikut:\n\n`;
-                message += `🏷️ *Kode Booking:* ${ "{{ $booking->booking_code }}" }\n`;
-                message += `🛫 *Rute:* ${ "{{ $booking->flight->departureAirport->city_name }}" } (${ "{{ $booking->flight->departureAirport->iata_code }}" }) ➔ ${ "{{ $booking->flight->arrivalAirport->city_name }}" } (${ "{{ $booking->flight->arrivalAirport->iata_code }}" })\n`;
-                message += `📅 *Keberangkatan:* ${deptDate}\n`;
-                message += `👥 *Jumlah Penumpang:* ${ "{{ $booking->passengers->count() }}" } Orang\n`;
-                message += `💰 *Total Tagihan:* *IDR ${ "{{ number_format($booking->total_price, 0, ',', '.') }}" }*\n\n`;
+                message += ` *Kode Booking:* ${ "{{ $booking->booking_code }}" }\n`;
+                message += ` *Rute:* ${ "{{ $booking->flight->departureAirport->city_name }}" } (${ "{{ $booking->flight->departureAirport->iata_code }}" }) ➔ ${ "{{ $booking->flight->arrivalAirport->city_name }}" } (${ "{{ $booking->flight->arrivalAirport->iata_code }}" })\n`;
+                message += ` *Keberangkatan:* ${deptDate}\n`;
+                message += ` *Jumlah Penumpang:* ${ "{{ $booking->passengers->count() }}" } Orang\n`;
+                message += ` *Total Tagihan:* *IDR ${ "{{ number_format($booking->total_price, 0, ',', '.') }}" }*\n\n`;
                 message += `Mohon informasi nomor rekening / e-wallet untuk proses transfer pembayaran. Terima kasih!`;
 
                 // Buka WhatsApp di tab/aplikasi baru
