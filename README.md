@@ -1,59 +1,155 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Easily Travel Fly
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Easily Travel Fly is a full-stack Laravel web application developed for domestic and international flight ticket booking. The platform provides separate dashboards for customers and administrators, enabling flight management, booking management, and ticket delivery through a centralized web interface. The payment workflow is currently handled manually via WhatsApp while Midtrans integration is being prepared.
 
-## About Laravel
+**Live Website**
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+https://easilytravelfly.com
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+# Features
 
-## Learning Laravel
+### Customer Features
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+- Search available domestic and international flights.
+- Book flight tickets through a simple booking process.
+- View booking history from the customer dashboard.
+- Receive tickets and booking notes directly within the dashboard.
+- Continue payment confirmation through WhatsApp.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### Administrator Features
 
-## Laravel Sponsors
+- Manage airlines.
+- Manage airports.
+- Create, edit, and manage flight schedules.
+- View and manage customer bookings.
+- Send tickets and additional notes to customers through the admin dashboard.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### Payment
 
-### Premium Partners
+- Manual payment confirmation via WhatsApp.
+- Midtrans payment gateway is prepared and will be integrated after business verification is completed.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### User Interface
 
-## Contributing
+- Responsive design for desktop and mobile devices.
+- Interactive components built with Swiper.js.
+- Fast frontend asset compilation using Vite.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
+# Application Overview
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+The application is built using Laravel with Blade templating for server-side rendering.
 
-## Security Vulnerabilities
+Customers can browse available flights, submit bookings, and monitor their booking status through a personal dashboard. Administrators manage operational data including airlines, airports, flight schedules, customer bookings, and ticket distribution from a dedicated administration panel.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+The project is designed to support future online payment integration while maintaining a functional manual booking workflow.
 
-## License
+---
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+# Local Development
+
+## Prerequisites
+
+Before running the project, ensure the following software is installed:
+
+- PHP 8.2 or newer
+- Composer
+- Node.js and npm
+- MySQL or another supported database
+
+---
+
+## Installation
+
+### Clone the Repository
+
+```bash
+git clone https://github.com/yourusername/easilytravelfly.git
+
+cd easilytravelfly
+```
+
+### Install Dependencies
+
+```bash
+composer install
+
+npm install
+```
+
+### Configure Environment
+
+```bash
+cp .env.example .env
+
+php artisan key:generate
+```
+
+Configure your database connection inside the `.env` file.
+
+### Start the Development Server
+
+```bash
+php artisan serve
+```
+
+### Start the Vite Development Server
+
+```bash
+npm run dev
+```
+
+---
+
+# Production Build
+
+Generate optimized frontend assets before deploying the application.
+
+```bash
+npm run build
+```
+
+---
+
+# Technologies & Libraries
+
+## Backend
+
+- Laravel
+- PHP
+
+## Frontend
+
+- Blade
+- Tailwind CSS
+- Vite
+
+## Database
+
+- MySQL
+
+## Payment
+
+- Midtrans (integration in progress)
+- WhatsApp (current payment confirmation)
+
+## Interactive Components
+
+- Swiper.js
+
+---
+
+# Notes
+
+- Flight tickets are currently delivered through the user dashboard after administrator verification.
+- Online payment via Midtrans is planned and will be enabled after the business verification process is completed.
+- Until then, payment confirmation is handled manually through WhatsApp.
+
+---
+
+# License
+
+This project is proprietary. All rights reserved.
