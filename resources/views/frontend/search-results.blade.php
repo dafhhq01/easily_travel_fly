@@ -117,8 +117,15 @@
 
             <a href="{{ route('home') }}"
                 class="text-base md:text-xl font-extrabold tracking-tight text-white flex items-center gap-1.5 md:gap-2 transition-colors duration-300 nav-text">
-                <i data-lucide="plane-takeoff"
-                    class="w-4 h-4 md:w-5 md:h-5 text-red-500 transition-colors duration-300 nav-icon"></i>
+
+                <!-- Gambar Logo -->
+                <div
+                    class="w-7 h-7 md:w-8 md:h-8 rounded-lg overflow-hidden shadow-xs border border-white/30 bg-white shrink-0">
+                    <img src="{{ asset('storage/logos/logo.jpeg') }}" alt="Logo Easily Travel Fly"
+                        class="w-full h-full object-cover">
+                </div>
+
+                <!-- Teks Logo (Tetap 1 warna) -->
                 <span>Easily Travel Fly</span>
             </a>
 
@@ -204,17 +211,17 @@
                     <div
                         class="flex items-center gap-2.5 overflow-x-auto pb-2 scrollbar-none snap-x md:grid md:grid-cols-7 md:gap-3">
                         @foreach($dateTabs as $tab)
-                            <a href="{{ request()->fullUrlWithQuery([
-                                'departure_date' => $tab['date_string'], 
-                                'date' => $tab['date_string'], 
+                                                <a href="{{ request()->fullUrlWithQuery([
+                                'departure_date' => $tab['date_string'],
+                                'date' => $tab['date_string'],
                                 'return_date' => (isset($isReturnFlight) && $isReturnFlight) ? $tab['date_string'] : request('return_date')
-                                ]) }}"
-                                class="flex flex-col items-center justify-center min-w-[72px] sm:min-w-[85px] md:min-w-0 w-full py-3 rounded-xl border transition-all duration-150 snap-start active:scale-95 cursor-pointer
-                                                                                {{ $tab['is_active'] ? 'bg-slate-950 text-white border-slate-950 font-bold shadow-xs' : 'bg-slate-50 border-slate-200/60 text-slate-600 hover:bg-white hover:border-slate-900' }}">
-                                <span
-                                    class="text-[9px] uppercase tracking-wider opacity-70 font-bold">{{ $tab['day_name'] }}</span>
-                                <span class="text-base font-extrabold tracking-tight mt-0.5">{{ $tab['day_number'] }}</span>
-                            </a>
+                            ]) }}"
+                                                    class="flex flex-col items-center justify-center min-w-[72px] sm:min-w-[85px] md:min-w-0 w-full py-3 rounded-xl border transition-all duration-150 snap-start active:scale-95 cursor-pointer
+                                                                                                        {{ $tab['is_active'] ? 'bg-slate-950 text-white border-slate-950 font-bold shadow-xs' : 'bg-slate-50 border-slate-200/60 text-slate-600 hover:bg-white hover:border-slate-900' }}">
+                                                    <span
+                                                        class="text-[9px] uppercase tracking-wider opacity-70 font-bold">{{ $tab['day_name'] }}</span>
+                                                    <span class="text-base font-extrabold tracking-tight mt-0.5">{{ $tab['day_number'] }}</span>
+                                                </a>
                         @endforeach
                     </div>
                 </div>
@@ -528,14 +535,14 @@
                                                     </span>
                                                 </div>
                                                 <a href="{{ route('flights.search', array_merge(request()->query(), [
-                                                    'departure_airport_id' => $cFlight->departure_airport_id,
-                                                    'arrival_airport_id' => $cFlight->arrival_airport_id,
-                                                    'departure_date' => \Carbon\Carbon::parse($cFlight->departure_time)->format('Y-m-d'),
-                                                    'date' => \Carbon\Carbon::parse($cFlight->departure_time)->format('Y-m-d'),
-                                                    'return_date' => (isset($isReturnFlight) && $isReturnFlight) ? \Carbon\Carbon::parse($cFlight->departure_time)->format('Y-m-d') : request('return_date'),
-                                                    'flight_class' => $cFlight->class,
-                                                    'trip_type' => request()->input('trip_type', 'one_way')
-                                                ])) }}"
+                            'departure_airport_id' => $cFlight->departure_airport_id,
+                            'arrival_airport_id' => $cFlight->arrival_airport_id,
+                            'departure_date' => \Carbon\Carbon::parse($cFlight->departure_time)->format('Y-m-d'),
+                            'date' => \Carbon\Carbon::parse($cFlight->departure_time)->format('Y-m-d'),
+                            'return_date' => (isset($isReturnFlight) && $isReturnFlight) ? \Carbon\Carbon::parse($cFlight->departure_time)->format('Y-m-d') : request('return_date'),
+                            'flight_class' => $cFlight->class,
+                            'trip_type' => request()->input('trip_type', 'one_way')
+                        ])) }}"
                                                     class="bg-white hover:bg-slate-950 border border-slate-200 hover:border-slate-950 text-slate-800 hover:text-white text-xs font-bold px-4 py-2 rounded-xl transition-all duration-200 shadow-2xs flex items-center gap-0.5 active:scale-95 cursor-pointer">
                                                     <span>Lihat</span>
                                                     <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>

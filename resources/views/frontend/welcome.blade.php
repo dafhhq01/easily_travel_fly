@@ -4,7 +4,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Easily Travel Fly — Tiket Pesawat Premium</title>
+    <!-- Meta Deskripsi Standar (Untuk SEO Google) -->
+    <meta name="description"
+        content="Platform pemesanan tiket pesawat resmi & terpercaya. Nikmati penawaran harga terbaik dengan proteksi penuh, transparansi, dan transaksi aman tanpa biaya tersembunyi.">
+
+    <!-- Open Graph / WhatsApp / Facebook (Ini yang memunculkan preview saat share link) -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ url('/') }}">
+    <meta property="og:title" content="Easily Travel Fly — Tiket Pesawat Premium">
+    <meta property="og:description"
+        content="Platform pemesanan tiket pesawat premium terpercaya. Nikmati penawaran harga terbaik dengan proteksi penuh, transparansi, dan transaksi aman tanpa biaya tersembunyi.">
+    <!-- Ganti 'images/banner-share.jpg' dengan lokasi gambar logomu di folder public -->
+    <meta property="og:image" content="{{ asset('storage/logos/logo.jpeg') }}">
+
+    <!-- Twitter Card (Opsional, tapi bagus jika link disebar di X/Twitter) -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Easily Travel Fly — Tiket Pesawat Premium">
+    <meta name="twitter:description"
+        content="Platform pemesanan tiket pesawat premium terpercaya. Nikmati penawaran harga terbaik dengan proteksi penuh, transparansi, dan transaksi aman tanpa biaya tersembunyi.">
+    <meta name="twitter:image" content="{{ asset('storage/logos/logo.jpeg') }}">
     @vite('resources/css/app.css')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -131,8 +149,15 @@
         <div class="w-full max-w-7xl mx-auto px-4 md:px-12 flex items-center justify-between">
             <a href="{{ route('home') }}"
                 class="text-base md:text-xl font-extrabold tracking-tight text-white flex items-center gap-1.5 md:gap-2 transition-colors duration-300 nav-text">
-                <i data-lucide="plane-takeoff"
-                    class="w-4 h-4 md:w-5 md:h-5 text-red-500 transition-colors duration-300 nav-icon"></i>
+
+                <!-- Gambar Logo -->
+                <div
+                    class="w-7 h-7 md:w-8 md:h-8 rounded-lg overflow-hidden shadow-xs border border-white/30 bg-white shrink-0">
+                    <img src="{{ asset('storage/logos/logo.jpeg') }}" alt="Logo Easily Travel Fly"
+                        class="w-full h-full object-cover">
+                </div>
+
+                <!-- Teks Logo (Tetap 1 warna) -->
                 <span>Easily Travel Fly</span>
             </a>
 
@@ -165,22 +190,34 @@
             <header class="max-w-4xl mx-auto text-center">
 
                 <!-- Tag Label -->
-                <span
-                    class="px-3 py-1 md:px-4 md:py-1.5 rounded-full bg-white/10 text-white/90 text-[10px] md:text-xs font-semibold border border-white/20 mb-4 md:mb-6 inline-block backdrop-blur-md">
-                    Premium Flight Booking
-                </span>
+                <div class="flex items-center gap-2.5 md:gap-3.5 text-center justify-center mb-6 md:mb-8 w-fit mx-auto">
+
+                    <!-- Garis Samping Kiri (Pendek, Sedikit Lebih Tebal, Merah Gradien) -->
+                    <div class="w-8 md:w-12 h-[1.5px] bg-gradient-to-r from-red-600/0 via-red-600/70 to-red-600/0">
+                    </div>
+
+                    <!-- Teks Tengah (Ukuran Kecil, Warna Merah, Huruf Besar) -->
+                    <h3
+                        class="text-red-600 tracking-[0.22em] text-[10px] md:text-xs font-semibold uppercase whitespace-nowrap">
+                        Premium Flight Booking
+                    </h3>
+
+                    <!-- Garis Samping Kanan (Pendek, Sedikit Lebih Tebal, Merah Gradien) -->
+                    <div class="w-8 md:w-12 h-[1.5px] bg-gradient-to-l from-red-600/0 via-red-600/70 to-red-600/0">
+                    </div>
+                </div>
 
                 <!-- Heading: Dikecilkan untuk mobile agar tidak menumpuk -->
                 <h1
-                    class="text-3xl sm:text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight text-white mb-4 md:mb-6 leading-tight">
-                    Terbang Lebih Berkelas.<br class="hidden md:block"> Nikmati Harga Tiket Terbaik.
+                    class="text-xl sm:text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight text-white mb-4 md:mb-6 leading-tight whitespace-nowrap">
+                    Jelajahi Dunia Bersama Kami
                 </h1>
 
                 <!-- Paragraph: Ukuran font disesuaikan -->
                 <p
-                    class="text-sm md:text-lg text-white/70 max-w-xl md:max-w-2xl mx-auto font-normal mb-8 md:mb-10 px-2">
-                    Platform tiket pesawat dengan penawaran harga terbaik, proteksi penuh, dan transparansi
-                    tanpa biaya tersembunyi.
+                    class="text-sm md:text-lg text-white/70 max-w-xl sm:max-w-sm md:max-w-2xl mx-auto font-normal mb-8 md:mb-10 px-2">
+                    Dari liburan keluarga hingga perjalanan bisnis, kami siap membantu Anda dengan layanan profesional,
+                    harga terbaik, dan proses pemesanan yang mudah.
                 </p>
 
                 <!-- Buttons: Dibuat lebih ramping di mobile -->
@@ -196,18 +233,20 @@
                 </div>
 
                 <!-- Stats: Gap dikurangi pada mobile agar tetap muat di layar -->
-                <div class="flex justify-center gap-6 md:gap-16 text-white/80">
+                <div class="flex justify-center gap-4 md:gap-16 text-white/80">
                     <div class="flex flex-col items-center">
-                        <span class="text-lg md:text-2xl font-bold text-white">Terpercaya</span>
-                        <span class="text-[10px] md:text-xs uppercase tracking-widest opacity-60">100% Aman</span>
+                        <!-- Judul diperkecil dari text-lg ke text-sm di mobile -->
+                        <span class="text-sm md:text-2xl font-bold text-white">Terpercaya</span>
+                        <!-- Subtitle diperkecil dari 10px ke 9px di mobile -->
+                        <span class="text-[9px] md:text-xs uppercase tracking-widest opacity-60">100% Aman</span>
                     </div>
                     <div class="flex flex-col items-center">
-                        <span class="text-lg md:text-2xl font-bold text-white">2 Juta+</span>
-                        <span class="text-[10px] md:text-xs uppercase tracking-widest opacity-60">Pengguna</span>
+                        <span class="text-sm md:text-2xl font-bold text-white">2 Juta+</span>
+                        <span class="text-[9px] md:text-xs uppercase tracking-widest opacity-60">Pengguna</span>
                     </div>
                     <div class="flex flex-col items-center">
-                        <span class="text-lg md:text-2xl font-bold text-white">500+</span>
-                        <span class="text-[10px] md:text-xs uppercase tracking-widest opacity-60">Maskapai</span>
+                        <span class="text-sm md:text-2xl font-bold text-white">500+</span>
+                        <span class="text-[9px] md:text-xs uppercase tracking-widest opacity-60">Maskapai</span>
                     </div>
                 </div>
 
