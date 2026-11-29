@@ -1,0 +1,35 @@
+{
+  "resources/css/app.css": {
+    "file": "assets/app-C8ekRY97.css",
+    "src": "resources/css/app.css",
+    "isEntry": true,
+    "name": "app",
+    "names": [
+      "app.css"
+    ]
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-BfpX1doZ.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true
+  },
+  "resources/js/custom-calendar.js": {
+    "file": "assets/custom-calendar-CazLyiuf.js",
+    "name": "custom-calendar",
+    "src": "resources/js/custom-calendar.js",
+    "isEntry": true
+  },
+  "resources/js/destination.js": {
+    "file": "assets/destination-DQcPCN5u.js",
+    "name": "destination",
+    "src": "resources/js/destination.js",
+    "isEntry": true
+  },
+  "resources/js/passenger.js": {
+    "file": "assets/passenger-DPOpaAib.js",
+    "name": "passenger",
+    "src": "resources/js/passenger.js",
+    "isEntry": true
+  }
+}

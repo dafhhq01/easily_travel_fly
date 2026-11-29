@@ -1,0 +1,14 @@
+cd ~/Documents/client/easily-travel-fly
+
+cat << 'EOF' > .gitignore
+/laravel_core/vendor/
+/laravel_core/node_modules/
+/laravel_core/.env*
+!/laravel_core/.env.example
+/laravel_core/storage/logs/*
+/laravel_core/storage/framework/cache/*
+/laravel_core/storage/framework/sessions/*
+/laravel_core/storage/framework/views/*
+/public_html/storage
+.DS_Store
+EOF
