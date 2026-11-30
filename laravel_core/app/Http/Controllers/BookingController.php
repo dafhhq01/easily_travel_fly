@@ -110,13 +110,15 @@ class BookingController extends Controller
                 $passportPath = null;
 
                 if ($request->hasFile("passengers.{$index}.ktp_file")) {
-                    $ktpName = 'ktp_' . uniqid() . '.' . $request->file("passengers.{$index}.ktp_file")->getClientOriginalExtension();
-                    $ktpPath = $request->file("passengers.{$index}.ktp_file")->storeAs('documents/ktp', $ktpName, 'public');
+                    $uploadedFile = $request->file("passengers.{$index}.ktp_file");
+                    $ktpName = 'ktp_' . Str::random(24) . '.' . $uploadedFile->getClientOriginalExtension();
+                    $ktpPath = $uploadedFile->storeAs('documents/ktp', $ktpName, 'private');
                 }
 
                 if ($request->hasFile("passengers.{$index}.passport_file")) {
-                    $passportName = 'passport_' . uniqid() . '.' . $request->file("passengers.{$index}.passport_file")->getClientOriginalExtension();
-                    $passportPath = $request->file("passengers.{$index}.passport_file")->storeAs('documents/passport', $passportName, 'public');
+                    $uploadedFile = $request->file("passengers.{$index}.passport_file");
+                    $passportName = 'passport_' . Str::random(24) . '.' . $uploadedFile->getClientOriginalExtension();
+                    $passportPath = $uploadedFile->storeAs('documents/passport', $passportName, 'private');
                 }
 
                 Passenger::create([

@@ -165,7 +165,7 @@ class DashboardController extends Controller
                 Storage::disk('public')->delete($booking->ticket_file_path);
             }
 
-            $filePath = $request->file('ticket_file')->store('etickets', 'public');
+            $filePath = $request->file('ticket_file')->store('etickets', 'private');
 
             // SINKRON: Paksa kedua kolom status lunas & terupload naik bersamaan
             $booking->update([

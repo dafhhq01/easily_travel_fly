@@ -10,6 +10,7 @@ use App\Models\Booking;
 use App\Http\Controllers\FlightController; // Tetap untuk frontend
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\DokuWebhookController;
+use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\MidtransWebhookController;
 
 // Admin Controllers (Gunakan 'as' untuk membedakan Flight Controller Admin)
@@ -127,6 +128,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/checkout/payment/token/{id}', [BookingController::class, 'getSnapToken'])->name('checkout.payment.token');
 
     Route::get('/dashboard/order/{id}', [BookingController::class, 'showDetails'])->name('booking.show');
+
+    // Unduhan dokumen terproteksi (KTP, Paspor, E-Tiket) — otorisasi dicek per request
+    Route::get('/documents/{type}/{id}', [DocumentDownloadController::class, 'download'])
+        ->name('documents.download');
 });
 
 // Jalur Webhook Publik untuk Midtrans Notification

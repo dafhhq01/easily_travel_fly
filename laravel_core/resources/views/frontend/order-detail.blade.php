@@ -309,12 +309,12 @@
             </div>
 
             <div class="flex flex-col gap-2.5 mt-2">
-                <a href="{{ $booking->ticket_file_path ? asset('storage/' . $booking->ticket_file_path) : '#' }}"
+                <a href="{{ $booking->ticket_file_path ? route('documents.download', ['type' => 'eticket', 'id' => $booking->id]) : '#' }}"
                     target="_blank"
                     class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs py-3 rounded-xl text-center transition">
                     Lihat Langsung
                 </a>
-                <a href="{{ $booking->ticket_file_path ? asset('storage/' . $booking->ticket_file_path) : '#' }}"
+                <a href="{{ $booking->ticket_file_path ? route('documents.download', ['type' => 'eticket', 'id' => $booking->id]) : '#' }}"
                     download="E-Ticket-{{ $booking->booking_code }}.pdf"
                     class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-3 rounded-xl text-center transition shadow-sm">
                     Unduh PDF

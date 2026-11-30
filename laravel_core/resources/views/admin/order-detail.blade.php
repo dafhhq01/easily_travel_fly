@@ -292,11 +292,11 @@
                                         </div>
                                         @if($p->ktp_path)
                                             <div class="flex gap-2">
-                                                <a href="{{ asset('storage/' . $p->ktp_path) }}" target="_blank"
+                                                <a href="{{ route('documents.download', ['type' => 'ktp', 'id' => $p->id]) }}" target="_blank"
                                                     class="flex-1 text-center inline-flex items-center justify-center gap-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-[10px] py-1 rounded-lg transition shadow-2xs">
                                                     <i data-lucide="eye" class="w-3 h-3"></i> Lihat KTP
                                                 </a>
-                                                <a href="{{ asset('storage/' . $p->ktp_path) }}"
+                                                <a href="{{ route('documents.download', ['type' => 'ktp', 'id' => $p->id]) }}"
                                                     download="KTP_{{ Str::slug($p->full_name) }}"
                                                     class="inline-flex items-center justify-center bg-slate-950 hover:bg-red-500 text-white px-2.5 rounded-lg transition shadow-2xs">
                                                     <i data-lucide="download" class="w-3 h-3"></i>
@@ -320,11 +320,11 @@
                                         </div>
                                         @if($p->passport_path)
                                             <div class="flex gap-2">
-                                                <a href="{{ asset('storage/' . $p->passport_path) }}" target="_blank"
+                                                <a href="{{ route('documents.download', ['type' => 'passport', 'id' => $p->id]) }}" target="_blank"
                                                     class="flex-1 text-center inline-flex items-center justify-center gap-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-[10px] py-1 rounded-lg transition shadow-2xs">
                                                     <i data-lucide="eye" class="w-3 h-3"></i> Lihat Paspor
                                                 </a>
-                                                <a href="{{ asset('storage/' . $p->passport_path) }}"
+                                                <a href="{{ route('documents.download', ['type' => 'passport', 'id' => $p->id]) }}"
                                                     download="PASPOR_{{ Str::slug($p->full_name) }}"
                                                     class="inline-flex items-center justify-center bg-slate-950 hover:bg-red-500 text-white px-2.5 rounded-lg transition shadow-2xs">
                                                     <i data-lucide="download" class="w-3 h-3"></i>
@@ -500,7 +500,7 @@
                                 <i data-lucide="file-check-2" class="w-4 h-4"></i>
                                 <span>E-Tiket sudah terupload</span>
                             </div>
-                            <a href="{{ asset('storage/' . $booking->ticket_file_path) }}" target="_blank"
+                            <a href="{{ route('documents.download', ['type' => 'eticket', 'id' => $booking->id]) }}" target="_blank"
                                 class="bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-700 hover:text-white px-2.5 py-1 rounded-md transition font-bold text-[10px]">
                                 Lihat PDF
                             </a>
