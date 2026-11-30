@@ -18,6 +18,15 @@ class FlightController extends Controller
         $defaultDeparture = Airport::where('iata_code', 'CGK')->first();
         $defaultArrival = Airport::where('iata_code', 'DPS')->first();
 
+        // Fallback ke bandara pertama yang tersedia agar halaman tidak error
+        // saat data master bandara belum diisi.
+        if (!$defaultDeparture) {
+            $defaultDeparture = Airport::first();
+        }
+        if (!$defaultArrival) {
+            $defaultArrival = Airport::first();
+        }
+
         // 2. Waktu saat ini untuk memastikan kita hanya mengambil penerbangan yang belum berangkat
         $now = Carbon::now('Asia/Jakarta');
 

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Booking;
 use App\Models\Flight;
 use App\Models\Passenger;
+use App\Models\SeatHold;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
@@ -42,12 +43,20 @@ class BookingService
                 ]);
             }
 
-            // --- Penerbangan keberangkatan ---
-            $outbound = Flight::where('id', $validated['flight_id'])->firstOrFail();
+            // --- Penerbangan keberangkatan (kunci baris untuk mencegah race condition) ---
+            $outbound = Flight::where('id', $validated['flight_id'])->lockForUpdate()->firstOrFail();
             $this->ensureFlightBookable($outbound);
-            if ($outbound->available_seats < $totalPassengers) {
+
+            // Pengurangan kursi bersyarat (conditional decrement): hanya berhasil jika
+            // kursi yang tersedia masih mencukupi. Ini menjamin bahwa dua request paralel
+            // untuk kursi terakhir tidak dapat sama-sama sukses.
+            $decremented = Flight::where('id', $outbound->id)
+                ->where('available_seats', '>=', $totalPassengers)
+                ->decrement('available_seats', $totalPassengers);
+
+            if (!$decremented) {
                 throw ValidationException::withMessages([
-                    'flight_id' => 'Kursi tidak cukup pada penerbangan keberangkatan.',
+                    'flight_id' => 'Kursi tidak cukup atau telah ditahan pembeli lain.',
                 ]);
             }
 
@@ -90,6 +99,16 @@ class BookingService
                 'order_status'     => 'Pending Payment',
                 'snapshot'         => $this->buildSnapshot($outbound, $returnFlight, $tripType, $totalPassengers, $insurancePrice, $baggagePrice, $grandTotal),
                 'snapshot_at'      => now(),
+            ]);
+
+            // Tahan kursi dengan batas waktu kedaluwarsa (hold). Dikonfirmasi saat
+            // pembayaran lunas, atau dilepas saat gagal/dibatalkan/kedaluwarsa.
+            SeatHold::create([
+                'flight_id'     => $outbound->id,
+                'booking_id'    => $booking->id,
+                'seats_held'    => $totalPassengers,
+                'status'        => SeatHold::STATUS_HELD,
+                'expires_at'    => now()->addMinutes(config('booking.seat_hold_minutes', 15)),
             ]);
 
             foreach ($validated['passengers'] as $index => $passengerData) {
