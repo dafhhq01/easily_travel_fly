@@ -228,7 +228,11 @@
                             <button type="button" id="pay-button"
                                 class="w-full bg-slate-950 hover:bg-red-500 text-white font-bold text-xs py-4 rounded-xl transition-all duration-200 active:scale-95 shadow-sm flex items-center justify-center gap-2 cursor-pointer group">
                                 <i data-lucide="credit-card" class="w-4 h-4"></i>
-                                <span>Bayar via Midtrans Sekarang</span>
+                                @if(config('services.payment_gateway') === 'doku')
+                                    <span>Bayar via DOKU Sekarang</span>
+                                @else
+                                    <span>Bayar via Midtrans Sekarang</span>
+                                @endif
                             </button>
                            
 
@@ -241,7 +245,7 @@
 
                         <p class="text-[10px] text-center text-slate-400 font-medium leading-relaxed mt-4 px-1">
                             Sistem tiket Easily Travel Fly menjamin enkripsi data end-to-end aman. Tiket otomatis
-                            terbit setelah pembayaran tervalidasi Midtrans.
+                            terbit setelah pembayaran tervalidasi {{ config('services.payment_gateway') === 'doku' ? 'DOKU' : 'Midtrans' }}.
                         </p>
                     </div>
                 </div>
@@ -285,13 +289,20 @@
         </div>
     </div>
 
-    <!-- Script Instan Snap Midtrans Sandbox -->
-    <!--<script type="text/javascript" src="https://app.sandbox.midtrans.com/snap/snap.js"-->
-    <!--    data-client-key="{{ env('MIDTRANS_CLIENT_KEY') }}"></script>-->
-    
-    <script type="text/javascript" 
-        src="{{ env('MIDTRANS_IS_PRODUCTION', false) ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}" 
-        data-client-key="{{ env('MIDTRANS_CLIENT_KEY') }}"></script>
+    @if(config('services.payment_gateway') === 'doku')
+        {{-- // --- DOKU CHECKOUT --- --}}
+        <script type="text/javascript"
+            src="{{ config('services.doku.env') === 'production' ? 'https://jokul.doku.com/jokul-checkout-js/v1/jokul-checkout-1.0.0.js' : 'https://sandbox.doku.com/jokul-checkout-js/v1/jokul-checkout-1.0.0.js' }}"></script>
+    @else
+        {{-- // --- MIDTRANS --- --}}
+        <!-- Script Instan Snap Midtrans Sandbox -->
+        <!--<script type="text/javascript" src="https://app.sandbox.midtrans.com/snap/snap.js"-->
+        <!--    data-client-key="{{ env('MIDTRANS_CLIENT_KEY') }}"></script>-->
+        
+        <script type="text/javascript" 
+            src="{{ env('MIDTRANS_IS_PRODUCTION', false) ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}" 
+            data-client-key="{{ env('MIDTRANS_CLIENT_KEY') }}"></script>
+    @endif
 
     <script type="text/javascript">
         lucide.createIcons();
@@ -308,51 +319,86 @@
             });
         }
 
-        // MIDTRANS PAY INTEGRATION
-        const payButton = document.getElementById('pay-button');
+        @if(config('services.payment_gateway') === 'doku')
+            // --- DOKU CHECKOUT ---
+            const payButton = document.getElementById('pay-button');
 
-        payButton.addEventListener('click', function () {
-            payButton.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Memuat Pembayaran...`;
-            lucide.createIcons();
-            payButton.disabled = true;
+            payButton.addEventListener('click', function () {
+                payButton.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Memuat Pembayaran...`;
+                lucide.createIcons();
+                payButton.disabled = true;
 
-            fetch("{{ route('checkout.payment.token', $booking->id) }}")
-                .then(response => response.json())
-                .then(data => {
-                    // Reset Button State
-                    payButton.innerHTML = `<i data-lucide="credit-card" class="w-4 h-4"></i> <span>Bayar via Midtrans Sekarang</span>`;
-                    lucide.createIcons();
-                    payButton.disabled = false;
+                fetch("{{ route('checkout.payment.token', $booking->id) }}")
+                    .then(response => response.json())
+                    .then(data => {
+                        payButton.innerHTML = `<i data-lucide="credit-card" class="w-4 h-4"></i> <span>Bayar via DOKU Sekarang</span>`;
+                        lucide.createIcons();
+                        payButton.disabled = false;
 
-                    if (data.token) {
-                        window.snap.pay(data.token, {
-                            onSuccess: function (result) {
-                                alert("Pembayaran sukses! Tiket Anda segera diproses.");
-                                window.location.href = "{{ route('dashboard') }}";
-                            },
-                            onPending: function (result) {
-                                alert("Menunggu pembayaran Anda.");
-                                window.location.href = "{{ route('dashboard') }}";
-                            },
-                            onError: function (result) {
-                                alert("Pembayaran gagal, mohon coba kembali.");
-                            },
-                            onClose: function () {
-                                // Panggil fungsi pemicu custom modal pop-up buatan kita
-                                openCancelModal();
+                        if (data.payment_url) {
+                            if (typeof loadJokulCheckout === 'function') {
+                                loadJokulCheckout(data.payment_url);
+                            } else {
+                                window.location.href = data.payment_url;
                             }
-                        });
-                    } else {
-                        alert('Gagal mengambil token pembayaran: ' + data.error);
-                    }
-                })
-                .catch(error => {
-                    alert('Terjadi kesalahan koneksi sistem.');
-                    payButton.innerHTML = `<i data-lucide="credit-card" class="w-4 h-4"></i> <span>Bayar via Midtrans Sekarang</span>`;
-                    lucide.createIcons();
-                    payButton.disabled = false;
-                });
-        });
+                        } else {
+                            alert('Gagal mengambil URL pembayaran: ' + (data.error || 'Terjadi kesalahan.'));
+                        }
+                    })
+                    .catch(error => {
+                        alert('Terjadi kesalahan koneksi sistem.');
+                        payButton.innerHTML = `<i data-lucide="credit-card" class="w-4 h-4"></i> <span>Bayar via DOKU Sekarang</span>`;
+                        lucide.createIcons();
+                        payButton.disabled = false;
+                    });
+            });
+        @else
+            // --- MIDTRANS ---
+            const payButton = document.getElementById('pay-button');
+
+            payButton.addEventListener('click', function () {
+                payButton.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Memuat Pembayaran...`;
+                lucide.createIcons();
+                payButton.disabled = true;
+
+                fetch("{{ route('checkout.payment.token', $booking->id) }}")
+                    .then(response => response.json())
+                    .then(data => {
+                        // Reset Button State
+                        payButton.innerHTML = `<i data-lucide="credit-card" class="w-4 h-4"></i> <span>Bayar via Midtrans Sekarang</span>`;
+                        lucide.createIcons();
+                        payButton.disabled = false;
+
+                        if (data.token) {
+                            window.snap.pay(data.token, {
+                                onSuccess: function (result) {
+                                    alert("Pembayaran sukses! Tiket Anda segera diproses.");
+                                    window.location.href = "{{ route('dashboard') }}";
+                                },
+                                onPending: function (result) {
+                                    alert("Menunggu pembayaran Anda.");
+                                    window.location.href = "{{ route('dashboard') }}";
+                                },
+                                onError: function (result) {
+                                    alert("Pembayaran gagal, mohon coba kembali.");
+                                },
+                                onClose: function () {
+                                    // Panggil fungsi pemicu custom modal pop-up buatan kita
+                                    openCancelModal();
+                                }
+                            });
+                        } else {
+                            alert('Gagal mengambil token pembayaran: ' + data.error);
+                        }
+                    })
+                    .catch(error => {
+                        alert('Terjadi kesalahan koneksi sistem.');
+                        payButton.innerHTML = `<i data-lucide="credit-card" class="w-4 h-4"></i> <span>Bayar via Midtrans Sekarang</span>`;
+                        lucide.createIcons();
+                        payButton.disabled = false;
+                    });
+            });
+        @endif
 
 
         // =========================================================================

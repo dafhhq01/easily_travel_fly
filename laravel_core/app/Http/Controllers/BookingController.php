@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use App\Models\Booking;
 use App\Models\Passenger;
 use Illuminate\Support\Facades\Auth;
+use App\Services\DokuService;
 use Midtrans\Config;
 use Midtrans\Snap;
 
@@ -196,6 +197,8 @@ class BookingController extends Controller
             ->where('user_id', Auth::id())
             ->findOrFail($id);
 
+        app(DokuService::class)->syncIfPending($booking);
+
         return view('frontend.review', compact('booking'));
     }
 
@@ -216,53 +219,76 @@ class BookingController extends Controller
             ->where('user_id', auth()->id())
             ->findOrFail($id);
 
+        app(DokuService::class)->syncIfPending($booking);
+
         return view('frontend.order-detail', compact('booking'));
     }
 
     /**
-     * Menghasilkan Snap Token dari Midtrans untuk Pembayaran
+     * Menghasilkan token/URL pembayaran sesuai payment gateway aktif (Midtrans / DOKU Checkout)
      */
     public function getSnapToken($id)
     {
         $booking = Booking::with(['user'])->where('user_id', auth()->id())->findOrFail($id);
 
-        if ($booking->midtrans_snap_token) {
-            return response()->json(['token' => $booking->midtrans_snap_token]);
-        }
+        if (config('services.payment_gateway') === 'doku') {
+            // --- DOKU CHECKOUT ---
+            app(DokuService::class)->syncIfPending($booking);
+            if ($booking->order_status === 'Paid') {
+                return response()->json(['error' => 'Pesanan ini sudah lunas.'], 409);
+            }
 
-        Config::$serverKey = env('MIDTRANS_SERVER_KEY');
-        Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
-        Config::$isSanitized = env('MIDTRANS_IS_SANITIZED', true);
-        Config::$is3ds = env('MIDTRANS_IS_3DS', true);
+            if ($booking->midtrans_snap_token && filter_var($booking->midtrans_snap_token, FILTER_VALIDATE_URL)) {
+                return response()->json(['payment_url' => $booking->midtrans_snap_token]);
+            }
 
-        $params = [
-            'transaction_details' => [
-                'order_id' => $booking->booking_code,
-                'gross_amount' => (int) $booking->total_price,
-            ],
-            'customer_details' => [
-                'first_name' => 'EASILY TRAVEL FLY', // (Atau $booking->user->name sesuai kemauan klien)
-                'email'      => $booking->user->email,
-                'phone'      => $booking->contact_phone, // Tambahkan baris ini!
-            ],
-            'expiry' => [
-                'start_time' => date("Y-m-d H:i:s O"),
-                'unit' => 'minutes',
-                'duration' => 30
-            ]
-        ];
+            try {
+                $paymentUrl = app(DokuService::class)->createPayment($booking);
 
-        try {
-            $snapToken = Snap::getSnapToken($params);
+                return response()->json(['payment_url' => $paymentUrl]);
+            } catch (\Exception $e) {
+                return response()->json(['error' => $e->getMessage()], 500);
+            }
+        } else {
+            // --- MIDTRANS ---
+            if ($booking->midtrans_snap_token && !filter_var($booking->midtrans_snap_token, FILTER_VALIDATE_URL)) {
+                return response()->json(['token' => $booking->midtrans_snap_token]);
+            }
 
-            $booking->update([
-                'midtrans_snap_token' => $snapToken,
-                'midtrans_order_id' => $booking->booking_code
-            ]);
+            Config::$serverKey = env('MIDTRANS_SERVER_KEY');
+            Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
+            Config::$isSanitized = env('MIDTRANS_IS_SANITIZED', true);
+            Config::$is3ds = env('MIDTRANS_IS_3DS', true);
 
-            return response()->json(['token' => $snapToken]);
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+            $params = [
+                'transaction_details' => [
+                    'order_id' => $booking->booking_code,
+                    'gross_amount' => (int) $booking->total_price,
+                ],
+                'customer_details' => [
+                    'first_name' => 'EASILY TRAVEL FLY', // (Atau $booking->user->name sesuai kemauan klien)
+                    'email'      => $booking->user->email,
+                    'phone'      => $booking->contact_phone, // Tambahkan baris ini!
+                ],
+                'expiry' => [
+                    'start_time' => date("Y-m-d H:i:s O"),
+                    'unit' => 'minutes',
+                    'duration' => 30
+                ]
+            ];
+
+            try {
+                $snapToken = Snap::getSnapToken($params);
+
+                $booking->update([
+                    'midtrans_snap_token' => $snapToken,
+                    'midtrans_order_id' => $booking->booking_code
+                ]);
+
+                return response()->json(['token' => $snapToken]);
+            } catch (\Exception $e) {
+                return response()->json(['error' => $e->getMessage()], 500);
+            }
         }
     }
 }

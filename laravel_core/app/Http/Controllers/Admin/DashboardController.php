@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\OrderStatusLog;
+use App\Services\DokuService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -19,6 +20,14 @@ class DashboardController extends Controller
         $bookings = Booking::with(['user', 'flight.airline', 'flight.departureAirport', 'flight.arrivalAirport'])
             ->latest()
             ->get();
+
+        // Fallback sinkronisasi DOKU untuk maksimal 5 transaksi Pending Payment terbaru agar dashboard tetap cepat
+        if (config('services.payment_gateway') === 'doku') {
+            $dokuService = app(DokuService::class);
+            $bookings->filter(fn (Booking $b) => $b->order_status === 'Pending Payment' && filter_var($b->midtrans_snap_token, FILTER_VALIDATE_URL))
+                ->take(5)
+                ->each(fn (Booking $b) => $dokuService->syncIfPending($b));
+        }
 
         // PERBAIKAN: Hitung omset berdasarkan status pembayaran, bukan status order
         $totalRevenue = $bookings->where('payment_status', 'Success')->sum('total_price');
@@ -70,6 +79,8 @@ class DashboardController extends Controller
             'returnFlight.arrivalAirport',
             'passengers'
         ])->findOrFail($id);
+
+        app(DokuService::class)->syncIfPending($booking);
 
         return view('admin.order-detail', compact('booking'));
     }
