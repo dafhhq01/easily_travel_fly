@@ -12,6 +12,7 @@ use App\Models\Booking;
 // Frontend Controllers
 use App\Http\Controllers\FlightController; // Tetap untuk frontend
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\DokuWebhookController;
 use App\Http\Controllers\MidtransWebhookController;
 
 // Admin Controllers (Gunakan 'as' untuk membedakan Flight Controller Admin)
@@ -133,6 +134,9 @@ Route::middleware('auth')->group(function () {
 
 // Jalur Webhook Publik untuk Midtrans Notification
 Route::post('/midtrans/webhook', [MidtransWebhookController::class, 'handleNotification']);
+
+// Jalur Webhook Publik untuk DOKU Checkout Notification
+Route::post('/doku/webhook', [DokuWebhookController::class, 'handleNotification']);
 
 
 Route::get('/clear-cache', function() {
