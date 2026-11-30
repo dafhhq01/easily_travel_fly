@@ -58,13 +58,16 @@
         <main class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start w-full">
 
             @if ($errors->any())
+                <div id="checkoutErrors" class="hidden"></div>
                 <script>
                     window.addEventListener('load', function () {
-                        showNotification({
-                            type: "error",
-                            title: "Data Belum Lengkap",
-                            message: `{!! implode('<br>', $errors->all()) !!}`
-                        });
+                        // Data divalidasi dan dienkode lewat @json (Js::from), bukan dieksekusi sebagai HTML mentah.
+                        // Render hanya melalui textContent untuk mencegah XSS pada konteks JavaScript.
+                        const errors = @json($errors->all());
+                        const message = errors.map(String).join('\n');
+                        const el = document.getElementById('checkoutErrors');
+                        el.textContent = message;
+                        el.classList.remove('hidden');
                     });
                 </script>
             @endif

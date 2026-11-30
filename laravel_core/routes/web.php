@@ -2,11 +2,8 @@
 
 // --- IMPORT CONTROLLER ---
 use App\Http\Controllers\ProfileController;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Auth;
-use Carbon\Carbon;
 use App\Models\Booking;
 
 // Frontend Controllers
@@ -137,14 +134,5 @@ Route::post('/midtrans/webhook', [MidtransWebhookController::class, 'handleNotif
 
 // Jalur Webhook Publik untuk DOKU Checkout Notification
 Route::post('/doku/webhook', [DokuWebhookController::class, 'handleNotification']);
-
-
-Route::get('/clear-cache', function() {
-    Artisan::call('view:clear');
-    Artisan::call('config:clear');
-    Artisan::call('route:clear');
-    Artisan::call('cache:clear');
-    return "✅ Cache Laravel Berhasil Dibersihkan!";
-});
 
 require __DIR__ . '/auth.php';
