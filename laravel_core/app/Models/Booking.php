@@ -30,7 +30,15 @@ class Booking extends Model
         'midtrans_order_id',
         'ticket_file_path',
         'admin_notes',
-        'paid_at'
+        'paid_at',
+        'snapshot',
+        'snapshot_at',
+    ];
+
+    protected $casts = [
+        'snapshot' => 'array',
+        'snapshot_at' => 'datetime',
+        'paid_at' => 'datetime',
     ];
 
     /**

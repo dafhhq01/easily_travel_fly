@@ -1,0 +1,197 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Booking;
+use App\Models\Flight;
+use App\Models\Passenger;
+use Carbon\Carbon;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Orquestrasi satu use case: pembuatan booking tiket penerbangan.
+ *
+ * Tanggung jawab:
+ * - Validasi domain (ketersediaan flight, waktu keberangkatan, kapasitas,
+ *   pasangan rute/tanggal, penolakan multi_city).
+ * - Pembuatan booking + penumpang dalam satu transaksi DB.
+ * - Simpan snapshot immutable harga, rute, maskapai, dan jadwal.
+ */
+class BookingService
+{
+    /**
+     * Buat booking baru secara atomic.
+     *
+     * @param  array  $validated  Data yang telah divalidasi StoreBookingRequest
+     * @param  mixed  $user  User yang terautentikasi
+     * @return \App\Models\Booking
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function create(array $validated, $user): Booking
+    {
+        return DB::transaction(function () use ($validated, $user) {
+            $tripType = $validated['trip_type'];
+            $totalPassengers = (int) $validated['total_passengers'];
+
+            // multi_city telah ditolak oleh Form Request, tetapi dijaga di sini pula.
+            if ($tripType === 'multi_city') {
+                throw ValidationException::withMessages([
+                    'trip_type' => 'Jenis perjalanan multi_city saat ini belum didukung.',
+                ]);
+            }
+
+            // --- Penerbangan keberangkatan ---
+            $outbound = Flight::where('id', $validated['flight_id'])->firstOrFail();
+            $this->ensureFlightBookable($outbound);
+            if ($outbound->available_seats < $totalPassengers) {
+                throw ValidationException::withMessages([
+                    'flight_id' => 'Kursi tidak cukup pada penerbangan keberangkatan.',
+                ]);
+            }
+
+            // --- Penerbangan kepulangan (hanya round_trip) ---
+            $returnFlight = null;
+            if ($tripType === 'round_trip') {
+                $returnFlight = Flight::where('id', $validated['return_flight_id'])->firstOrFail();
+                $this->ensureFlightBookable($returnFlight);
+                $this->ensureReturnPairing($outbound, $returnFlight);
+                if ($returnFlight->available_seats < $totalPassengers) {
+                    throw ValidationException::withMessages([
+                        'return_flight_id' => 'Kursi tidak cukup pada penerbangan kepulangan.',
+                    ]);
+                }
+            }
+
+            // --- Perhitungan harga (harga diambil dari flight saat ini) ---
+            $outboundTotal = $outbound->price * $totalPassengers;
+            $returnTotal = $returnFlight ? ($returnFlight->price * $totalPassengers) : 0;
+            $multiplier = ($tripType === 'round_trip') ? 2 : 1;
+            $insurancePrice = $validated['insurance'] ? (75000 * $totalPassengers * $multiplier) : 0;
+            $baggagePrice = $validated['baggage'] ? (150000 * $totalPassengers * $multiplier) : 0;
+            $grandTotal = $outboundTotal + $returnTotal + $insurancePrice + $baggagePrice;
+
+            $bookingCode = 'EAS-' . Carbon::now()->format('Ymd') . '-' . strtoupper(Str::random(4));
+
+            $booking = Booking::create([
+                'user_id'          => $user->id,
+                'booking_code'     => $bookingCode,
+                'contact_name'     => $validated['contact_name'],
+                'contact_email'    => $validated['contact_email'],
+                'contact_phone'    => $validated['contact_phone'],
+                'trip_type'        => $tripType,
+                'flight_id'        => $outbound->id,
+                'return_flight_id' => $returnFlight?->id,
+                'insurance_price'  => $insurancePrice,
+                'baggage_price'    => $baggagePrice,
+                'total_price'      => $grandTotal,
+                'payment_status'   => 'Pending Payment',
+                'order_status'     => 'Pending Payment',
+                'snapshot'         => $this->buildSnapshot($outbound, $returnFlight, $tripType, $totalPassengers, $insurancePrice, $baggagePrice, $grandTotal),
+                'snapshot_at'      => now(),
+            ]);
+
+            foreach ($validated['passengers'] as $index => $passengerData) {
+                Passenger::create([
+                    'booking_id'      => $booking->id,
+                    'type'            => $passengerData['type'] ?? 'adult',
+                    'full_name'       => $passengerData['full_name'],
+                    'ktp_number'      => $passengerData['ktp_number'],
+                    'passport_number' => $passengerData['passport_number'],
+                    'ktp_path'        => $passengerData['ktp_path'] ?? null,
+                    'passport_path'   => $passengerData['passport_path'] ?? null,
+                    'dob'             => $passengerData['dob'],
+                    'nationality'     => $passengerData['nationality'],
+                    'phone_emergency' => $passengerData['phone_emergency'] ?? null,
+                ]);
+            }
+
+            return $booking->load(['flight.airline', 'flight.departureAirport', 'flight.arrivalAirport', 'passengers']);
+        });
+    }
+
+    /**
+     * Pastikan flight tersedia, belum berangkat, dan aktif untuk dipesan.
+     */
+    protected function ensureFlightBookable(Flight $flight): void
+    {
+        if (!$flight->is_available) {
+            throw ValidationException::withMessages([
+                'flight_id' => 'Penerbangan tidak lagi tersedia untuk dipesan.',
+            ]);
+        }
+
+        if ($flight->departure_time <= now()) {
+            throw ValidationException::withMessages([
+                'flight_id' => 'Penerbangan sudah berangkat dan tidak dapat dipesan lagi.',
+            ]);
+        }
+    }
+
+    /**
+     * Pastikan penerbangan kepulangan membentuk pasangan rute yang masuk akal
+     * dengan penerbangan keberangkatan dan tanggalnya valid.
+     */
+    protected function ensureReturnPairing(Flight $outbound, Flight $return): void
+    {
+        $routeSensible = $return->departure_airport_id === $outbound->arrival_airport_id
+            && $return->arrival_airport_id === $outbound->departure_airport_id;
+
+        if (!$routeSensible) {
+            throw ValidationException::withMessages([
+                'return_flight_id' => 'Penerbangan pulang harus berupa rute sebaliknya dari penerbangan keberangkatan.',
+            ]);
+        }
+
+        if ($return->departure_time < $outbound->departure_time) {
+            throw ValidationException::withMessages([
+                'return_flight_id' => 'Jadwal kepulangan tidak boleh lebih awal dari jadwal keberangkatan.',
+            ]);
+        }
+    }
+
+    /**
+     * Bangun snapshot immutable yang melacak harga, rute, maskapai, dan jadwal
+     * pada saat booking dibuat.
+     */
+    protected function buildSnapshot(Flight $outbound, ?Flight $return, string $tripType, int $totalPassengers, int $insurancePrice, int $baggagePrice, int $grandTotal): array
+    {
+        $snapshot = [
+            'currency' => 'IDR',
+            'trip_type' => $tripType,
+            'total_passengers' => $totalPassengers,
+            'insurance_price' => $insurancePrice,
+            'baggage_price' => $baggagePrice,
+            'total_price' => $grandTotal,
+            'captured_at' => now()->toISOString(),
+            'outbound' => $this->flightSnapshot($outbound),
+        ];
+
+        if ($return) {
+            $snapshot['return'] = $this->flightSnapshot($return);
+        }
+
+        return $snapshot;
+    }
+
+    protected function flightSnapshot(Flight $flight): array
+    {
+        return [
+            'flight_id' => $flight->id,
+            'flight_number' => $flight->flight_number,
+            'airplane_name' => $flight->airplane_name,
+            'class' => $flight->class,
+            'price' => $flight->price,
+            'airline_id' => $flight->airline_id,
+            'airline_name' => optional($flight->airline)->name,
+            'airline_iata_code' => optional($flight->airline)->iata_code,
+            'departure_airport_id' => $flight->departure_airport_id,
+            'departure_airport' => optional($flight->departureAirport)->only(['iata_code', 'city_name', 'airport_name', 'country']),
+            'arrival_airport_id' => $flight->arrival_airport_id,
+            'arrival_airport' => optional($flight->arrivalAirport)->only(['iata_code', 'city_name', 'airport_name', 'country']),
+            'departure_time' => $flight->departure_time ? \Carbon\Carbon::parse($flight->departure_time)->toISOString() : null,
+            'arrival_time' => $flight->arrival_time ? \Carbon\Carbon::parse($flight->arrival_time)->toISOString() : null,
+        ];
+    }
+}
