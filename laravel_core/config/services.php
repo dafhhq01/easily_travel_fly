@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'payment_gateway' => env('PAYMENT_GATEWAY', 'midtrans'),
+
+    'doku' => [
+        'env' => env('DOKU_ENV', 'sandbox'),
+        'client_id' => env('DOKU_CLIENT_ID'),
+        'secret_key' => env('DOKU_SECRET_KEY'),
+    ],
+
 ];
