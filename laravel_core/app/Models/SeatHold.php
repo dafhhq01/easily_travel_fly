@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Booking;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -53,6 +54,16 @@ class SeatHold extends Model
     }
 
     /**
+     * Konfirmasi semua hold milik booking secara idempoten.
+     */
+    public static function confirmAll(Booking $booking): void
+    {
+        $booking->seatHolds()->active()->each(function ($hold) {
+            $hold->confirm();
+        });
+    }
+
+    /**
      * Lepaskan kursi secara idempoten. Hanya sekali: hold yang sudah
      * released/expired tidak akan mempengaruhi available_seats dua kali.
      */
@@ -68,6 +79,17 @@ class SeatHold extends Model
             'status' => self::STATUS_RELEASED,
             'released_at' => now(),
         ]);
+    }
+
+    /**
+     * Lepaskan semua hold milik booking secara idempolen dan mengembalikan
+     * available_seats ke masing-masing Flight.
+     */
+    public static function releaseAll(Booking $booking): void
+    {
+        $booking->seatHolds()->active()->each(function ($hold) {
+            $hold->release();
+        });
     }
 
     /**

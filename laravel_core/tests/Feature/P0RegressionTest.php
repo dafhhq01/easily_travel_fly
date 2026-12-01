@@ -687,3 +687,217 @@ test('P0-8: flight tanpa booking masih dapat diubah atribut perjalanannya', func
     $flight->refresh();
     expect($flight->class)->toBe('Bisnis');
 });
+
+/* -------------------------------------------------------------------------- */
+/* P0-5 (lanjutan): Round-trip seat hold & scheduled expiry release          */
+/* -------------------------------------------------------------------------- */
+
+test('P0-5: booking round_trip mengurangi available_seats di kedua penerbangan', function () {
+    $cgk = Airport::where('iata_code', 'CGK')->first();
+    $dps = Airport::where('iata_code', 'DPS')->first();
+    $outbound = makeFlight([
+        'departure_airport_id' => $cgk->id,
+        'arrival_airport_id' => $dps->id,
+        'available_seats' => 10,
+    ]);
+    $return = makeFlight([
+        'departure_airport_id' => $dps->id,
+        'arrival_airport_id' => $cgk->id,
+        'available_seats' => 10,
+    ]);
+    $user = User::factory()->create(['role' => 'buyer']);
+
+    $payload = validBookingPayload([
+        'trip_type' => 'round_trip',
+        'flight_id' => $outbound->id,
+        'return_flight_id' => $return->id,
+        'total_passengers' => 3,
+        'passengers' => [
+            validBookingPayload()['passengers'][0],
+            array_merge(validBookingPayload()['passengers'][0], ['full_name' => 'Penumpang Kedua']),
+            array_merge(validBookingPayload()['passengers'][0], ['full_name' => 'Penumpang Ketiga']),
+        ],
+    ]);
+
+    $booking = app(\App\Services\BookingService::class)->create($payload, $user);
+
+    // Kedua kaki penerbangan harus berkurang kursinya
+    expect($outbound->refresh()->available_seats)->toBe(7); // 10 - 3
+    expect($return->refresh()->available_seats)->toBe(7);   // 10 - 3
+
+    // Harus ada 2 record SeatHold (outbound + return)
+    expect(SeatHold::where('booking_id', $booking->id)->active()->count())->toBe(2);
+
+    // Release semua hold → kursi kembali ke keduanya
+    SeatHold::releaseAll($booking);
+    expect($outbound->refresh()->available_seats)->toBe(10);
+    expect($return->refresh()->available_seats)->toBe(10);
+
+    // Release lagi tetap idempoten (tidak menjadi 13)
+    SeatHold::releaseAll($booking);
+    expect($outbound->refresh()->available_seats)->toBe(10);
+    expect($return->refresh()->available_seats)->toBe(10);
+});
+
+test('P0-5: expired round-trip seat holds are released by expire()', function () {
+    $cgk = Airport::where('iata_code', 'CGK')->first();
+    $dps = Airport::where('iata_code', 'DPS')->first();
+    $outbound = makeFlight([
+        'departure_airport_id' => $cgk->id,
+        'arrival_airport_id' => $dps->id,
+        'available_seats' => 5,
+    ]);
+    $return = makeFlight([
+        'departure_airport_id' => $dps->id,
+        'arrival_airport_id' => $cgk->id,
+        'available_seats' => 5,
+    ]);
+    $user = User::factory()->create(['role' => 'buyer']);
+
+    $payload = validBookingPayload([
+        'trip_type' => 'round_trip',
+        'flight_id' => $outbound->id,
+        'return_flight_id' => $return->id,
+        'total_passengers' => 2,
+        'passengers' => [
+            validBookingPayload()['passengers'][0],
+            array_merge(validBookingPayload()['passengers'][0], ['full_name' => 'Penumpang Kedua']),
+        ],
+    ]);
+
+    $booking = app(\App\Services\BookingService::class)->create($payload, $user);
+
+    // Paksa kedua hold kedaluwarsa
+    SeatHold::where('booking_id', $booking->id)
+        ->update(['expires_at' => now()->subMinute()]);
+
+    SeatHold::where('booking_id', $booking->id)->active()->each(fn ($h) => $h->expire());
+
+    expect($outbound->refresh()->available_seats)->toBe(5);
+    expect($return->refresh()->available_seats)->toBe(5);
+
+    // Semua hold harus expired, tidak ada yang held
+    expect(SeatHold::where('booking_id', $booking->id)->where('status', SeatHold::STATUS_HELD)->count())->toBe(0);
+    expect(SeatHold::where('booking_id', $booking->id)->where('status', SeatHold::STATUS_EXPIRED)->count())->toBe(2);
+});
+
+test('P0-5: command inventory:release-expired releases expired holds and returns seats', function () {
+    $flight = makeFlight(['available_seats' => 4]);
+    $user = User::factory()->create(['role' => 'buyer']);
+
+    $payload = validBookingPayload([
+        'flight_id' => $flight->id,
+        'total_passengers' => 2,
+        'passengers' => [
+            validBookingPayload()['passengers'][0],
+            array_merge(validBookingPayload()['passengers'][0], ['full_name' => 'Penumpang Kedua']),
+        ],
+    ]);
+
+    $booking = app(\App\Services\BookingService::class)->create($payload, $user);
+
+    // Paksa hold kedaluwarsa
+    SeatHold::where('booking_id', $booking->id)
+        ->update(['expires_at' => now()->subMinute()]);
+
+    expect($flight->refresh()->available_seats)->toBe(2); // 4 - 2
+
+    // Jalankan command pertama kali
+    $this->artisan('inventory:release-expired')
+        ->expectsOutput('Released 1 expired seat hold(s).')
+        ->assertExitCode(0);
+
+    expect($flight->refresh()->available_seats)->toBe(4); // kembali ke 4
+
+    // Jalankan command kedua kali → idempoten, tidak ada hold yang expired lagi
+    $this->artisan('inventory:release-expired')
+        ->expectsOutput('Released 0 expired seat hold(s).')
+        ->assertExitCode(0);
+
+    expect($flight->refresh()->available_seats)->toBe(4); // tetap 4
+});
+
+test('P0-6: GET /checkout with trip_type=multi_city is rejected (403)', function () {
+    $flight = makeFlight();
+    $user = User::factory()->create(['role' => 'buyer']);
+
+    $response = $this->actingAs($user)
+        ->get(route('checkout.form', [
+            'flight_id' => $flight->id,
+            'total_passengers' => 1,
+            'trip_type' => 'multi_city',
+        ]));
+
+    $response->assertStatus(403);
+});
+
+test('P0-5: race condition on last seat (one-way) - available_seats never negative', function () {
+    $flight = makeFlight(['available_seats' => 1]);
+    $user1 = User::factory()->create(['role' => 'buyer']);
+    $user2 = User::factory()->create(['role' => 'buyer']);
+
+    $payload1 = validBookingPayload(['flight_id' => $flight->id]);
+    $payload2 = validBookingPayload(['flight_id' => $flight->id]);
+
+    $result1 = app(\App\Services\BookingService::class)->create($payload1, $user1);
+    expect($result1)->toBeInstanceOf(Booking::class);
+
+    try {
+        app(\App\Services\BookingService::class)->create($payload2, $user2);
+        $failed = false;
+    } catch (\Illuminate\Validation\ValidationException $e) {
+        $failed = true;
+    }
+
+    expect($failed)->toBeTrue();
+    expect($flight->refresh()->available_seats)->toBe(0);
+    expect($flight->refresh()->available_seats)->not()->toBeLessThan(0);
+});
+
+test('P0-5: race condition on last seat (round-trip) - available_seats never negative on either leg', function () {
+    $cgk = Airport::where('iata_code', 'CGK')->first();
+    $dps = Airport::where('iata_code', 'DPS')->first();
+    $outbound = makeFlight([
+        'departure_airport_id' => $cgk->id,
+        'arrival_airport_id' => $dps->id,
+        'available_seats' => 1,
+    ]);
+    $return = makeFlight([
+        'departure_airport_id' => $dps->id,
+        'arrival_airport_id' => $cgk->id,
+        'available_seats' => 1,
+    ]);
+    $user1 = User::factory()->create(['role' => 'buyer']);
+    $user2 = User::factory()->create(['role' => 'buyer']);
+
+    $payload1 = validBookingPayload([
+        'trip_type' => 'round_trip',
+        'flight_id' => $outbound->id,
+        'return_flight_id' => $return->id,
+        'total_passengers' => 1,
+        'passengers' => [validBookingPayload()['passengers'][0]],
+    ]);
+    $payload2 = validBookingPayload([
+        'trip_type' => 'round_trip',
+        'flight_id' => $outbound->id,
+        'return_flight_id' => $return->id,
+        'total_passengers' => 1,
+        'passengers' => [validBookingPayload()['passengers'][0]],
+    ]);
+
+    $result1 = app(\App\Services\BookingService::class)->create($payload1, $user1);
+    expect($result1)->toBeInstanceOf(Booking::class);
+
+    try {
+        app(\App\Services\BookingService::class)->create($payload2, $user2);
+        $failed = false;
+    } catch (\Illuminate\Validation\ValidationException $e) {
+        $failed = true;
+    }
+
+    expect($failed)->toBeTrue();
+    expect($outbound->refresh()->available_seats)->toBe(0);
+    expect($return->refresh()->available_seats)->toBe(0);
+    expect($outbound->refresh()->available_seats)->not()->toBeLessThan(0);
+    expect($return->refresh()->available_seats)->not()->toBeLessThan(0);
+});

@@ -72,4 +72,12 @@ class Booking extends Model
     {
         return $this->hasMany(Passenger::class);
     }
+
+    /**
+     * Relasi ke semua record SeatHold (outbound + return) milik booking ini.
+     */
+    public function seatHolds(): HasMany
+    {
+        return $this->hasMany(SeatHold::class);
+    }
 }

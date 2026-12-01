@@ -95,6 +95,13 @@ class BookingController extends Controller
             $totalPassengers = 1;
         }
         $tripType = $request->query('trip_type', 'one_way');
+
+        // multi_city tidak didukung; tolak secara eksplisit agar konsisten
+        // dengan validasi di StoreBookingRequest.
+        if ($tripType === 'multi_city') {
+            abort(403, 'Jenis perjalanan multi_city saat ini belum didukung.');
+        }
+
         $hasInsurance = $request->query('insurance', 0);
         $hasBaggage = $request->query('baggage', 0);
 

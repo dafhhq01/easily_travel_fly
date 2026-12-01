@@ -61,13 +61,27 @@ class BookingService
                 ]);
             }
 
-            // --- Penerbangan keberangkatan (kunci baris untuk mencegah race condition) ---
-            $outbound = Flight::where('id', $validated['flight_id'])->lockForUpdate()->firstOrFail();
+            // --- Kumpulkan semua flight yang akan dikunci (outbound + return) ---
+            $flightIds = [$validated['flight_id']];
+            if ($tripType === 'round_trip' && !empty($validated['return_flight_id'])) {
+                $flightIds[] = (int) $validated['return_flight_id'];
+            }
+
+            // Urutkan ID flight secara ascending sebelum lockForUpdate
+            // untuk mencegah deadlock saat dua transaksi mengunci rute
+            // bolak-balik secara bersamaan (mis. A→B dan B→A).
+            $flightIds = array_unique($flightIds);
+            sort($flightIds);
+
+            $lockedFlights = [];
+            foreach ($flightIds as $flightId) {
+                $lockedFlights[$flightId] = Flight::where('id', $flightId)->lockForUpdate()->firstOrFail();
+            }
+
+            $outbound = $lockedFlights[$validated['flight_id']];
             $this->ensureFlightBookable($outbound);
 
-            // Pengurangan kursi bersyarat (conditional decrement): hanya berhasil jika
-            // kursi yang tersedia masih mencukupi. Ini menjamin bahwa dua request paralel
-            // untuk kursi terakhir tidak dapat sama-sama sukses.
+            // Pengurangan kursi bersyarat (conditional decrement) pada penerbangan pergi.
             $decremented = Flight::where('id', $outbound->id)
                 ->where('available_seats', '>=', $totalPassengers)
                 ->decrement('available_seats', $totalPassengers);
@@ -81,12 +95,22 @@ class BookingService
             // --- Penerbangan kepulangan (hanya round_trip) ---
             $returnFlight = null;
             if ($tripType === 'round_trip') {
-                $returnFlight = Flight::where('id', $validated['return_flight_id'])->firstOrFail();
+                $returnFlight = $lockedFlights[$validated['return_flight_id']] ?? null;
+                if (!$returnFlight) {
+                    throw ValidationException::withMessages([
+                        'return_flight_id' => 'Penerbangan kepulangan tidak ditemukan.',
+                    ]);
+                }
                 $this->ensureFlightBookable($returnFlight);
                 $this->ensureReturnPairing($outbound, $returnFlight);
-                if ($returnFlight->available_seats < $totalPassengers) {
+
+                $decrementedReturn = Flight::where('id', $returnFlight->id)
+                    ->where('available_seats', '>=', $totalPassengers)
+                    ->decrement('available_seats', $totalPassengers);
+
+                if (!$decrementedReturn) {
                     throw ValidationException::withMessages([
-                        'return_flight_id' => 'Kursi tidak cukup pada penerbangan kepulangan.',
+                        'return_flight_id' => 'Kursi tidak cukup atau telah ditahan pembeli lain.',
                     ]);
                 }
             }
@@ -120,15 +144,14 @@ class BookingService
                 'snapshot_at'      => now(),
             ]);
 
-            // Tahan kursi dengan batas waktu kedaluwarsa (hold). Dikonfirmasi saat
-            // pembayaran lunas, atau dilepas saat gagal/dibatalkan/kedaluwarsa.
-            SeatHold::create([
-                'flight_id'     => $outbound->id,
-                'booking_id'    => $booking->id,
-                'seats_held'    => $totalPassengers,
-                'status'        => SeatHold::STATUS_HELD,
-                'expires_at'    => now()->addMinutes(config('booking.seat_hold_minutes', 15)),
-            ]);
+            // Tahan kursi dengan batas waktu kedaluwarsa (hold) pada SETIAP kaki
+            // penerbangan (pergi dan pulang). Dikonfirmasi saat pembayaran lunas,
+            // atau dilepas saat gagal/dibatalkan/kedaluwarsa.
+            $this->createSeatHold($booking, $outbound->id, $totalPassengers);
+
+            if ($returnFlight) {
+                $this->createSeatHold($booking, $returnFlight->id, $totalPassengers);
+            }
 
             foreach ($validated['passengers'] as $index => $passengerData) {
                 Passenger::create([
@@ -147,6 +170,20 @@ class BookingService
 
             return $booking->load(['flight.airline', 'flight.departureAirport', 'flight.arrivalAirport', 'passengers']);
         });
+    }
+
+    /**
+     * Buat record SeatHold untuk satu kaki penerbangan.
+     */
+    protected function createSeatHold(Booking $booking, int $flightId, int $seatsHeld): void
+    {
+        SeatHold::create([
+            'flight_id'     => $flightId,
+            'booking_id'    => $booking->id,
+            'seats_held'    => $seatsHeld,
+            'status'        => SeatHold::STATUS_HELD,
+            'expires_at'    => now()->addMinutes(config('booking.seat_hold_minutes', 15)),
+        ]);
     }
 
     /**
