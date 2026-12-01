@@ -1,7 +1,5 @@
 <?php
 
-namespace App\Models\App;
-
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,6 +14,20 @@ class OrderStatusLog extends Model
         'from_status',
         'to_status',
         'changed_by',
-        'note'
+        'note',
+        'source',
+        'provider_event_id',
     ];
+
+    protected $casts = [
+        'provider_event_id' => 'string',
+    ];
+
+    /**
+     * Relasi balik ke Booking
+     */
+    public function booking()
+    {
+        return $this->belongsTo(Booking::class);
+    }
 }

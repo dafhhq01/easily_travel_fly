@@ -81,7 +81,7 @@
             </span>
         </div>
 
-        @if($booking->order_status == 'Ticket Uploaded' && $booking->ticket_file_path)
+        @if($booking->order_status == 'ticket_uploaded' && $booking->ticket_file_path)
             <div
                 class="bg-emerald-50 border border-emerald-200/60 rounded-2xl p-4 shadow-xs flex items-center gap-4 relative overflow-hidden">
                 <div class="absolute right-0 top-0 opacity-10 pointer-events-none">
@@ -269,12 +269,12 @@
                     </div>
 
                     <div class="mt-5 pt-4 border-t border-slate-100">
-                        @if($booking->order_status == 'Ticket Uploaded' && $booking->ticket_file_path)
+                        @if($booking->order_status == 'ticket_uploaded' && $booking->ticket_file_path)
                             <button type="button" onclick="openTicketModal()"
                                 class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-3 rounded-xl text-center transition tracking-wide shadow-xs flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
                                 <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i> <span>Kelola E-Ticket</span>
                             </button>
-                        @elseif($booking->order_status == 'Pending Payment')
+                        @elseif($booking->order_status == 'awaiting_ticket')
                             <a href="{{ route('checkout.review', $booking->id) }}"
                                 class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs py-3 rounded-xl text-center transition tracking-wide shadow-xs flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
                                 <i data-lucide="credit-card" class="w-3.5 h-3.5"></i> <span>Selesaikan Pembayaran</span>

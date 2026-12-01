@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\Flight;
 use App\Models\Passenger;
 use App\Models\SeatHold;
+use App\Services\OrderStatusTransitionService;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
@@ -95,8 +96,8 @@ class BookingService
                 'insurance_price'  => $insurancePrice,
                 'baggage_price'    => $baggagePrice,
                 'total_price'      => $grandTotal,
-                'payment_status'   => 'Pending Payment',
-                'order_status'     => 'Pending Payment',
+                'payment_status'   => OrderStatusTransitionService::PAYMENT_PENDING,
+                'order_status'     => OrderStatusTransitionService::FULFILLMENT_AWAITING_TICKET,
                 'snapshot'         => $this->buildSnapshot($outbound, $returnFlight, $tripType, $totalPassengers, $insurancePrice, $baggagePrice, $grandTotal),
                 'snapshot_at'      => now(),
             ]);

@@ -4,7 +4,10 @@ namespace App\Services;
 
 use App\Mail\PaymentSuccessMail;
 use App\Models\Booking;
+use App\Models\ProviderEvent;
+use App\Services\OrderStatusTransitionService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -214,43 +217,89 @@ class DokuService
     }
 
     /**
-     * Menerapkan status transaksi DOKU ke model Booking secara idempoten (dipakai webhook & check status).
+     * Batas toleransi umur Request-Timestamp webhook DOKU (menit).
      */
-    public function applyTransactionStatus(Booking $booking, string $transactionStatus): string
+    protected const DOKU_TIMESTAMP_TOLERANCE_MINUTES = 5;
+
+    /**
+     * Menerapkan status transaksi DOKU ke model Booking secara idempoten dan monotonik.
+     * Status 'paid' tidak dapat diturunkan oleh event non-refund yang datang terlambat.
+     * Pengiriman email dilakukan melalui queue setelah commit DB.
+     *
+     * @param  string|null  $providerEventId  ID event provider untuk deduplikasi audit
+     */
+    public function applyTransactionStatus(Booking $booking, string $transactionStatus, ?string $providerEventId = null): string
     {
         $status = strtoupper(trim($transactionStatus));
+        $transitionService = app(OrderStatusTransitionService::class);
 
         if ($status === 'SUCCESS') {
-            if ($booking->order_status === 'Paid' && $booking->paid_at !== null) {
-                return 'already_paid';
-            }
+            $transitionService->transitionPayment(
+                $booking,
+                OrderStatusTransitionService::PAYMENT_PAID,
+                'webhook',
+                'Pembayaran DOKU sukses via webhook.',
+                $providerEventId,
+                'webhook'
+            );
 
-            $booking->update([
-                'payment_status' => 'Success',
-                'order_status'   => 'Paid',
-                'paid_at'        => now(),
-            ]);
-
-            $recipientEmail = $booking->user?->email ?: $booking->contact_email;
-            if (!empty($recipientEmail)) {
-                Mail::to($recipientEmail)->send(new PaymentSuccessMail($booking));
-            }
+            $this->sendPaymentSuccessEmailQueued($booking);
 
             return 'paid';
         }
 
         if (in_array($status, ['FAILED', 'EXPIRED'], true)) {
-            if ($booking->order_status !== 'Paid') {
-                $booking->update([
-                    'payment_status' => 'Failed/Expired',
-                    'order_status'   => 'Cancelled',
-                ]);
-            }
+            // Guard monotonik dalam transition service: paid tidak boleh diturunkan
+            // oleh event gagal/kedaluwarsa yang datang terlambat.
+            $transitionService->transitionPayment(
+                $booking,
+                OrderStatusTransitionService::PAYMENT_FAILED,
+                'webhook',
+                'Pembayaran DOKU gagal/kedaluwarsa via webhook.',
+                $providerEventId,
+                'webhook'
+            );
 
-            return 'cancelled';
+            return 'failed';
         }
 
         return 'pending';
+    }
+
+    /**
+     * Kirim email konfirmasi pembayaran melalui queue setelah transaksi DB commit,
+     * sehingga rollback DB tidak menyisakan email yang terkirim untuk order yang batal.
+     */
+    protected function sendPaymentSuccessEmailQueued(Booking $booking): void
+    {
+        $recipientEmail = $booking->user?->email ?: $booking->contact_email;
+        if (empty($recipientEmail)) {
+            return;
+        }
+
+        DB::afterCommit(function () use ($booking, $recipientEmail) {
+            Mail::to($recipientEmail)->queue(new PaymentSuccessMail($booking));
+        });
+    }
+
+    /**
+     * Validasi umur Request-Timestamp webhook DOKU terhadap toleransi resmi.
+     */
+    public function isWebhookTimestampValid(?string $timestamp): bool
+    {
+        if (blank($timestamp)) {
+            return false;
+        }
+
+        try {
+            $requestTime = \Carbon\Carbon::parse($timestamp);
+        } catch (\Exception $e) {
+            return false;
+        }
+
+        $diffMinutes = abs(now()->diffInMinutes($requestTime));
+
+        return $diffMinutes <= static::DOKU_TIMESTAMP_TOLERANCE_MINUTES;
     }
 
     /**
@@ -258,7 +307,7 @@ class DokuService
      */
     public function syncOrderStatus(Booking $booking): bool
     {
-        if ($booking->order_status === 'Paid' && $booking->paid_at !== null) {
+        if ($booking->payment_status === OrderStatusTransitionService::PAYMENT_PAID) {
             return true;
         }
 
@@ -277,17 +326,18 @@ class DokuService
             'result' => $result,
         ]);
 
-        return in_array($result, ['paid', 'already_paid'], true);
+        return in_array($result, ['paid'], true);
     }
 
     /**
-     * Helper aman untuk sinkronisasi otomatis hanya jika gateway DOKU aktif dan booking masih Pending Payment.
+     * Helper aman untuk sinkronisasi otomatis hanya jika gateway DOKU aktif dan booking masih pending.
      */
     public function syncIfPending(Booking $booking): bool
     {
         if (
             config('services.payment_gateway') !== 'doku'
-            || $booking->order_status !== 'Pending Payment'
+            || $booking->payment_status !== OrderStatusTransitionService::PAYMENT_PENDING
+            || $booking->order_status !== OrderStatusTransitionService::FULFILLMENT_AWAITING_TICKET
             || !filter_var($booking->midtrans_snap_token, FILTER_VALIDATE_URL)
         ) {
             return false;

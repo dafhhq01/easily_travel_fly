@@ -191,13 +191,12 @@
                                 <!-- Status Badge (SaaS Round Pill Standard) -->
                                 <td class="py-4 px-6">
                                     <span class="inline-flex items-center px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider border
-                                                {{ $b->order_status == 'Paid' ? 'bg-emerald-50 text-emerald-700 border-emerald-200/60' : '' }}
-                                                {{ $b->order_status == 'Pending Payment' ? 'bg-amber-50 text-amber-700 border-amber-200/60' : '' }}
-                                                {{ $b->order_status == 'Processing' ? 'bg-sky-50 text-sky-700 border-sky-200/60' : '' }}
-                                                {{ $b->order_status == 'Completed' ? 'bg-slate-100 text-slate-700 border-slate-200' : '' }}
-                                                {{ $b->order_status == 'Cancelled' ? 'bg-red-50 text-red-700 border-red-200/60' : '' }}
+                                                {{ $b->payment_status == 'paid' ? 'bg-emerald-50 text-emerald-700 border-emerald-200/60' : '' }}
+                                                {{ $b->payment_status == 'pending' ? 'bg-amber-50 text-amber-700 border-amber-200/60' : '' }}
+                                                {{ $b->payment_status == 'failed' ? 'bg-red-50 text-red-700 border-red-200/60' : '' }}
+                                                {{ $b->payment_status == 'refunded' ? 'bg-slate-100 text-slate-700 border-slate-200' : '' }}
                                             ">
-                                        {{ $b->order_status }}
+                                        {{ ucfirst($b->payment_status) }}
                                     </span>
                                 </td>
 

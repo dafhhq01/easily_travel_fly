@@ -435,8 +435,8 @@
                             </div>
                             <div class="flex justify-end">
                                 <span
-                                    class="text-[9px] font-bold {{ $booking->payment_status == 'Success' ? 'text-emerald-500 bg-emerald-50' : 'text-amber-500 bg-amber-50' }} uppercase tracking-widest px-2 py-0.5 rounded-md">
-                                    Status: {{ $booking->payment_status }}
+                                    class="text-[9px] font-bold {{ $booking->payment_status == 'paid' ? 'text-emerald-500 bg-emerald-50' : 'text-amber-500 bg-amber-50' }} uppercase tracking-widest px-2 py-0.5 rounded-md">
+                                    Status: {{ ucfirst($booking->payment_status) }}
                                 </span>
                             </div>
                         </div>
@@ -458,13 +458,10 @@
                             <div class="relative flex items-center">
                                 <select name="order_status"
                                     class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none hover:bg-slate-100/50 focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition appearance-none cursor-pointer">
-                                    <option value="Pending Payment" {{ $booking->order_status == 'Pending Payment' ? 'selected' : '' }}>Pending Payment</option>
-                                    <option value="Paid" {{ $booking->order_status == 'Paid' ? 'selected' : '' }}>Paid
-                                        (Lunas)</option>
-                                    <option value="Processing" {{ $booking->order_status == 'Processing' ? 'selected' : '' }}>Processing (Manual)</option>
-                                    <option value="Ticket Uploaded" {{ $booking->order_status == 'Ticket Uploaded' ? 'selected' : '' }}>Ticket Uploaded</option>
-                                    <option value="Completed" {{ $booking->order_status == 'Completed' ? 'selected' : '' }}>Completed (Selesai)</option>
-                                    <option value="Cancelled" {{ $booking->order_status == 'Cancelled' ? 'selected' : '' }}>Cancelled (Batal)</option>
+                                    <option value="awaiting_ticket" {{ $booking->order_status == 'awaiting_ticket' ? 'selected' : '' }}>Menunggu Tiket</option>
+                                    <option value="ticket_uploaded" {{ $booking->order_status == 'ticket_uploaded' ? 'selected' : '' }}>Tiket Diunggah</option>
+                                    <option value="completed" {{ $booking->order_status == 'completed' ? 'selected' : '' }}>Selesai</option>
+                                    <option value="cancelled" {{ $booking->order_status == 'cancelled' ? 'selected' : '' }}>Dibatalkan</option>
                                 </select>
                                 <i data-lucide="chevron-down"
                                     class="w-4 h-4 text-slate-400 absolute right-3.5 pointer-events-none"></i>

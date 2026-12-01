@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\OrderStatusLog;
 use App\Services\DokuService;
+use App\Services\OrderStatusTransitionService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 
 class DashboardController extends Controller
 {
@@ -19,48 +21,20 @@ class DashboardController extends Controller
     {
         $bookings = Booking::with(['user', 'flight.airline', 'flight.departureAirport', 'flight.arrivalAirport'])
             ->latest()
-            ->get();
+            ->paginate(25)
+            ->appends(request()->query());
 
-        // Fallback sinkronisasi DOKU untuk maksimal 5 transaksi Pending Payment terbaru agar dashboard tetap cepat
-        if (config('services.payment_gateway') === 'doku') {
-            $dokuService = app(DokuService::class);
-            $bookings->filter(fn (Booking $b) => $b->order_status === 'Pending Payment' && filter_var($b->midtrans_snap_token, FILTER_VALIDATE_URL))
-                ->take(5)
-                ->each(fn (Booking $b) => $dokuService->syncIfPending($b));
-        }
-
-        // PERBAIKAN: Hitung omset berdasarkan status pembayaran, bukan status order
-        $totalRevenue = $bookings->where('payment_status', 'Success')->sum('total_price');
-
-        // Logika Sapaan
-        $hour = date('H');
-        if ($hour >= 5 && $hour < 11) {
-            $greeting = "Good Morning";
-            $icon = "sun";
-            $color = "text-amber-500";
-        } elseif ($hour >= 11 && $hour < 15) {
-            $greeting = "Good Afternoon";
-            $icon = "sun-medium";
-            $color = "text-orange-500";
-        } elseif ($hour >= 15 && $hour < 19) {
-            $greeting = "Good Evening";
-            $icon = "sunset";
-            $color = "text-rose-500";
-        } else {
-            $greeting = "Good Night";
-            $icon = "moon";
-            $color = "text-indigo-500";
-        }
+        // Hitung omset berdasarkan status pembayaran, bukan status pemenuhan tiket.
+        $totalRevenue = $bookings->where('payment_status', 'paid')->sum('total_price');
 
         $stats = [
-            'total_orders'    => $bookings->count(),
+            'total_orders'    => $bookings->total(),
             'total_revenue'   => $totalRevenue,
-            'pending_orders'  => $bookings->where('order_status', 'Pending Payment')->count(),
-            // Gunakan whereIn agar Paid, Processing, dan Ticket Uploaded masuk hitungan
-            'paid_orders'     => $bookings->whereIn('order_status', ['Paid', 'Processing', 'Ticket Uploaded', 'Completed'])->count(),
+            'pending_orders'  => $bookings->where('payment_status', 'pending')->count(),
+            'paid_orders'     => $bookings->where('payment_status', 'paid')->count(),
         ];
 
-        return view('admin.dashboard', compact('bookings', 'stats', 'greeting', 'icon', 'color'));
+        return view('admin.dashboard', compact('bookings', 'stats'));
     }
 
     /**
@@ -86,55 +60,35 @@ class DashboardController extends Controller
     }
 
     /**
-     * Memperbarui status pesanan secara manual oleh admin
+     * Memperbarui status pemenuhan tiket secara manual oleh admin.
+     * Status pembayaran (payment_status) tidak boleh diubah melalui form ini;
+     * hanya bisa berubah melalui webhook provider yang terverifikasi atau
+     * aksi pembayaran manual terotorisasi terpisah.
      */
-    public function updateStatus(Request $request, $id)
+    public function updateStatus(Request $request, $id, OrderStatusTransitionService $transitionService)
     {
         $request->validate([
-            'order_status' => 'required|string',
-            'admin_notes'  => 'nullable|string'
+            'order_status' => ['required', 'string', Rule::in([
+                OrderStatusTransitionService::FULFILLMENT_AWAITING_TICKET,
+                OrderStatusTransitionService::FULFILLMENT_TICKET_UPLOADED,
+                OrderStatusTransitionService::FULFILLMENT_COMPLETED,
+                OrderStatusTransitionService::FULFILLMENT_CANCELLED,
+            ])],
+            'admin_notes'  => 'nullable|string',
         ]);
 
         $booking = Booking::findOrFail($id);
         $oldStatus = $booking->order_status;
 
-        DB::beginTransaction();
-        try {
-            // --- SINKRONISASI STATUS UNTUK PEMBAYARAN MANUAL VIA WA ---
-            $paymentStatus = $booking->payment_status;
-            $paidAt = $booking->paid_at;
+        $booking = $transitionService->transitionFulfillment(
+            $booking,
+            $request->order_status,
+            (string) auth()->id(),
+            $request->admin_notes ?? "Status fulfillment diubah oleh admin dari {$oldStatus}.",
+            'admin'
+        );
 
-            if (in_array($request->order_status, ['Paid', 'Completed', 'Ticket Uploaded'])) {
-                $paymentStatus = 'Success';
-                $paidAt = $paidAt ?? now(); // Isi waktu bayar jika belum ada
-            } elseif ($request->order_status === 'Cancelled') {
-                $paymentStatus = 'Failed/Expired';
-            }
-            // ------------------------------------------------------------
-
-            // Update kedua kolom status di database secara bersamaan
-            $booking->update([
-                'payment_status' => $paymentStatus,
-                'order_status'   => $request->order_status,
-                'admin_notes'    => $request->admin_notes,
-                'paid_at'        => $paidAt,
-            ]);
-
-            // Catat perubahan ke tabel order_status_logs (Audit Trail)
-            OrderStatusLog::create([
-                'booking_id'  => $booking->id,
-                'from_status' => $oldStatus,
-                'to_status'   => $request->order_status,
-                'changed_by'  => auth()->id(),
-                'note'        => $request->admin_notes ?? 'Status manual update by Admin via WhatsApp workflow',
-            ]);
-
-            DB::commit();
-            return back()->with('success', 'Perubahan status dan catatan berhasil disimpan!');
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return back()->withErrors('Gagal memperbarui status: ' . $e->getMessage());
-        }
+        return back()->with('success', 'Status pemenuhan tiket berhasil diperbarui!');
     }
 
     /**
@@ -158,32 +112,37 @@ class DashboardController extends Controller
         ]);
 
         $booking = Booking::findOrFail($id);
-        $oldStatus = $booking->order_status; // Amankan status sebelum di-update
+        $oldStatus = $booking->order_status;
 
         if ($request->file('ticket_file')) {
             if ($booking->ticket_file_path) {
-                Storage::disk('public')->delete($booking->ticket_file_path);
+                Storage::disk('private')->delete($booking->ticket_file_path);
             }
 
             $filePath = $request->file('ticket_file')->store('etickets', 'private');
 
-            // SINKRON: Paksa kedua kolom status lunas & terupload naik bersamaan
-            $booking->update([
-                'ticket_file_path' => $filePath,
-                'payment_status'   => 'Success',
-                'order_status'     => 'Ticket Uploaded'
-            ]);
+            // Upload e-tiket adalah tindakan PEMENUHAN, bukan bukti uang diterima.
+            // Hanya ubah order_status (fulfillment), JANGAN payment_status.
+            app(OrderStatusTransitionService::class)->transitionFulfillment(
+                $booking,
+                OrderStatusTransitionService::FULFILLMENT_TICKET_UPLOADED,
+                (string) auth()->id(),
+                'E-Tiket PDF di-upload oleh admin.',
+                'admin'
+            );
 
-            // Catat riwayatnya ke tabel log
+            $booking->update(['ticket_file_path' => $filePath]);
+
             OrderStatusLog::create([
                 'booking_id'  => $booking->id,
                 'from_status' => $oldStatus,
-                'to_status'   => 'Ticket Uploaded',
+                'to_status'   => OrderStatusTransitionService::FULFILLMENT_TICKET_UPLOADED,
                 'changed_by'  => auth()->id(),
-                'note'        => 'E-Ticket PDF has been successfully uploaded by Admin.',
+                'note'        => 'E-Tiket PDF berhasil di-upload oleh admin (fulfillment hanya, payment status tidak berubah).',
+                'source'      => 'admin',
             ]);
 
-            return back()->with('success', 'E-Tiket PDF berhasil di-upload dan status otomatis diperbarui!');
+            return back()->with('success', 'E-Tiket PDF berhasil di-upload. Status pembayaran tidak diubah oleh upload tiket.');
         }
 
         return back()->withErrors(['ticket_file' => 'Terjadi kesalahan sistem saat memproses file. Silakan coba lagi.']);

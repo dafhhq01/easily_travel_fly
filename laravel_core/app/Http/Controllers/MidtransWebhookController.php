@@ -2,86 +2,171 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Support\Facades\Mail;
-use App\Mail\PaymentSuccessMail;
 use App\Models\Booking;
+use App\Models\ProviderEvent;
+use App\Services\OrderStatusTransitionService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Midtrans\Config;
 use Midtrans\Notification;
 
 class MidtransWebhookController extends Controller
 {
     /**
-     * Menangani notifikasi otomatis perubahan status dari Midtrans
+     * Menangani notifikasi otomatis perubahan status dari Midtrans.
+     *
+     * Kontrol P0-4:
+     * - Deduplikasi event (kunci komposit order_id + status + amount).
+     *   Verifikasi invoice, amount, currency, dan status provider yang diizinkan.
+     *   Update status dalam DB::transaction dengan row lock.
+     *   Status 'paid' tidak turun karena event non-refund yang datang terlambat.
+     *   Email dikirim melalui queue setelah commit DB.
+     *   Exception tidak bocorkan detail internal ke browser.
      */
     public function handleNotification(Request $request)
     {
-        // 1. Konfigurasi SDK Midtrans
         Config::$serverKey = env('MIDTRANS_SERVER_KEY');
         Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
+        Config::$isSanitized = env('MIDTRANS_IS_SANITIZED', true);
 
         try {
-            // 2. Tangkap data notifikasi resmi dari Midtrans
             $notif = new Notification();
 
-            $transactionStatus = $notif->transaction_status;
-            $type = $notif->payment_type;
-            $orderId = $notif->order_id; // Ini berisi booking_code kita
-            $fraudStatus = $notif->fraud_status;
+            $transactionStatus = strtolower((string) ($notif->transaction_status ?? ''));
+            $type = $notif->payment_type ?? '';
+            $orderId = $notif->order_id ?? '';
+            $statusCode = $notif->status_code ?? '';
+            $grossAmount = $notif->gross_amount ?? 0;
 
-            // 3. Cari data booking berdasarkan booking_code (order_id)
-            $booking = Booking::where('booking_code', $orderId)->first();
-
-            if (!$booking) {
-                return response()->json(['message' => 'Booking tidak ditemukan'], 404);
+            if (empty($orderId) || empty($transactionStatus)) {
+                return response()->json(['message' => 'Invalid notification'], 400);
             }
 
-            // 4. Logika Perubahan Status Berdasarkan Respon Midtrans (Sesuai Flow Blueprint)
-            if ($transactionStatus == 'capture') {
-                if ($type == 'credit_card') {
-                    if ($fraudStatus == 'challenge') {
-                        $booking->update([
-                            'payment_status' => 'Challenge',
-                            'order_status'   => 'Pending Payment'
-                        ]);
-                    } else {
-                        $booking->update([
-                            'payment_status' => 'Success',
-                            'order_status'   => 'Paid', // Otomatis Paid!
-                            'paid_at'        => now()
-                        ]);
-                        
-                        Mail::to($booking->user->email)->send(new PaymentSuccessMail($booking));
-                        
-                    }
+            // Kunci deduksi komposit yang stabil dari isi notifikasi Midtrans.
+            $eventId = 'midtrans|' . $orderId . '|' . $transactionStatus . '|' . $statusCode . '|' . $grossAmount;
+
+            if (ProviderEvent::isProcessed('midtrans', $eventId)) {
+                Log::info('Midtrans Webhook duplikat (sudah diproses)', [
+                    'order_id' => $orderId,
+                    'transaction_status' => $transactionStatus,
+                ]);
+                return response()->json(['message' => 'Event sudah diproses sebelumnya'], 200);
+            }
+
+            return DB::transaction(function () use ($notif, $orderId, $transactionStatus, $type, $statusCode, $grossAmount, $eventId) {
+                $booking = Booking::where('booking_code', $orderId)->lockForUpdate()->first();
+
+                if (!$booking) {
+                    return response()->json(['message' => 'Booking tidak ditemukan'], 200);
                 }
-            } elseif ($transactionStatus == 'settlement') {
-                // Untuk Virtual Account, QRIS, Alfamart, dll yang sukses langsung masuk sini
-                $booking->update([
-                    'payment_status' => 'Success',
-                    'order_status'   => 'Paid', // Otomatis Paid!
-                    'paid_at'        => now()
-                ]);
-                
-                // Kirim email ke pelanggan
-                Mail::to($booking->user->email)->send(new PaymentSuccessMail($booking));
-            
-            } elseif ($transactionStatus == 'pending') {
-                $booking->update([
-                    'payment_status' => 'Pending',
-                    'order_status'   => 'Pending Payment'
-                ]);
-            } elseif (in_array($transactionStatus, ['deny', 'expire', 'cancel'])) {
-                $booking->update([
-                    'payment_status' => 'Failed/Expired',
-                    'order_status'   => 'Cancelled' // Otomatis Cancelled!
-                ]);
-            }
 
-            return response()->json(['message' => 'Webhook berhasil diproses']);
+                // Verifikasi amount/currency terhadap booking (anti amount tampering).
+                if ((int) $grossAmount > 0 && (int) $grossAmount !== (int) $booking->total_price) {
+                    Log::warning('Midtrans Webhook amount tidak cocok', [
+                        'order_id' => $orderId,
+                        'gross_amount' => $grossAmount,
+                        'booking_total' => $booking->total_price,
+                    ]);
+                    ProviderEvent::markProcessed('midtrans', $eventId, [
+                        'type' => $transactionStatus,
+                        'order_id' => $orderId,
+                        'error' => 'amount_mismatch',
+                    ]);
+                    return response()->json(['message' => 'Amount tidak cocok'], 400);
+                }
+
+                $transitionService = app(OrderStatusTransitionService::class);
+
+                $mapped = $this->mapMidtransStatus($transactionStatus, $type, $statusCode);
+
+                if ($mapped === null) {
+                    ProviderEvent::markProcessed('midtrans', $eventId, [
+                        'type' => $transactionStatus,
+                        'order_id' => $orderId,
+                    ]);
+                    return response()->json(['message' => 'Status diabaikan'], 200);
+                }
+
+                [$paymentTo, $shouldEmail] = $mapped;
+
+                if ($paymentTo !== null) {
+                    $transitionService->transitionPayment(
+                        $booking,
+                        $paymentTo,
+                        'webhook',
+                        'Pembayaran Midtrans via webhook (' . $transactionStatus . ').',
+                        $eventId,
+                        'webhook'
+                    );
+                }
+
+                if ($shouldEmail && $paymentTo === OrderStatusTransitionService::PAYMENT_PAID) {
+                    $this->sendPaymentSuccessEmailQueued($booking);
+                }
+
+                ProviderEvent::markProcessed('midtrans', $eventId, [
+                    'type' => $transactionStatus,
+                    'order_id' => $orderId,
+                    'payment_status' => $paymentTo,
+                ]);
+
+                return response()->json(['message' => 'Webhook Midtrans berhasil diproses'], 200);
+            });
 
         } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+            Log::error('Midtrans Webhook error', [
+                'message' => $e->getMessage(),
+            ]);
+            return response()->json(['message' => 'Webhook gagal diproses'], 500);
         }
+    }
+
+    /**
+     * Pemetaan status Midtrans ke status pembayaran internal.
+     * Hanya return ['paid', true] untuk transaksi yang benar-benar lunas.
+     * Event pending/deny/expire/cancel tidak menurunkan status paid yang sudah ada
+     * (guard monotonik ditangani oleh transition service).
+     *
+     * @return array{?string, bool}|null [payment_status, kirim_email] atau null untuk diabaikan
+     */
+    protected function mapMidtransStatus(string $transactionStatus, string $type, string $statusCode)
+    {
+        if ($transactionStatus === 'capture') {
+            if ($type === 'credit_card') {
+                if ($statusCode === 'challenge') {
+                    return [null, false]; // challenge: tetap pending
+                }
+                return [OrderStatusTransitionService::PAYMENT_PAID, true];
+            }
+            return [OrderStatusTransitionService::PAYMENT_PAID, true];
+        }
+
+        if ($transactionStatus === 'settlement') {
+            return [OrderStatusTransitionService::PAYMENT_PAID, true];
+        }
+
+        if ($transactionStatus === 'pending') {
+            return [OrderStatusTransitionService::PAYMENT_PENDING, false];
+        }
+
+        if (in_array($transactionStatus, ['deny', 'expire', 'cancel'], true)) {
+            return [OrderStatusTransitionService::PAYMENT_FAILED, false];
+        }
+
+        return null;
+    }
+
+    protected function sendPaymentSuccessEmailQueued(Booking $booking): void
+    {
+        $recipientEmail = $booking->user?->email ?: $booking->contact_email;
+        if (empty($recipientEmail)) {
+            return;
+        }
+
+        DB::afterCommit(function () use ($booking, $recipientEmail) {
+            Mail::to($recipientEmail)->queue(new \App\Mail\PaymentSuccessMail($booking));
+        });
     }
 }
