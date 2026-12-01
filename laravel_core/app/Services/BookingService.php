@@ -36,6 +36,23 @@ class BookingService
         return DB::transaction(function () use ($validated, $user) {
             $tripType = $validated['trip_type'];
             $totalPassengers = (int) $validated['total_passengers'];
+            $passengers = $validated['passengers'] ?? [];
+
+            // total_passengers harus sama persis dengan jumlah record penumpang.
+            if (count($passengers) !== $totalPassengers) {
+                throw ValidationException::withMessages([
+                    'total_passengers' => 'Jumlah total penumpang harus sama dengan jumlah data penumpang yang diisi.',
+                ]);
+            }
+
+            // Jenis penumpang harus bernilai adult, child, atau infant.
+            foreach ($passengers as $index => $p) {
+                if (!in_array($p['type'] ?? 'adult', ['adult', 'child', 'infant'], true)) {
+                    throw ValidationException::withMessages([
+                        "passengers.{$index}.type" => 'Jenis penumpang harus berupa adult, child, atau infant.',
+                    ]);
+                }
+            }
 
             // multi_city telah ditolak oleh Form Request, tetapi dijaga di sini pula.
             if ($tripType === 'multi_city') {
@@ -91,6 +108,7 @@ class BookingService
                 'contact_email'    => $validated['contact_email'],
                 'contact_phone'    => $validated['contact_phone'],
                 'trip_type'        => $tripType,
+                'total_passengers' => $totalPassengers,
                 'flight_id'        => $outbound->id,
                 'return_flight_id' => $returnFlight?->id,
                 'insurance_price'  => $insurancePrice,
