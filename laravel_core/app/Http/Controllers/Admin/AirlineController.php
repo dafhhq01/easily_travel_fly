@@ -43,11 +43,16 @@ class AirlineController extends Controller
     }
 
     /**
-     * Menghapus maskapai dan membersihkan file logo terkait.
+     * Menghapus maskapai. Dibatalkan jika masih memiliki penerbangan terkait,
+     * agar histori transaksi tidak hilang secara cascade (P0-7).
      */
     public function destroy($id)
     {
         $airline = Airline::findOrFail($id);
+
+        if ($airline->hasDependentFlights()) {
+            return back()->withErrors('Maskapai tidak dapat dihapus karena masih memiliki penerbangan terkait. Nonaktifkan atau arsipkan maskapai ini sebagai gantinya.');
+        }
 
         // Hapus file fisik dari storage jika ada
         if ($airline->logo_path) {

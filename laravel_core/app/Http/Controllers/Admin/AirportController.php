@@ -33,6 +33,13 @@ class AirportController extends Controller
     public function destroy($id)
     {
         $airport = Airport::findOrFail($id);
+
+        // Tolak penghapusan fisik jika bandara masih digunakan oleh penerbangan
+        // agar histori transaksi tidak hilang secara cascade (P0-7).
+        if ($airport->hasDependentFlights()) {
+            return back()->withErrors('Bandara tidak dapat dihapus karena masih digunakan oleh penerbangan terkait. Nonaktifkan atau arsipkan bandara ini sebagai gantinya.');
+        }
+
         $airport->delete();
         return back()->with('success', 'Bandara berhasil dihapus!');
     }

@@ -15,16 +15,16 @@ class FlightController extends Controller
         $airports = Airport::all();
 
         // 1. Ambil default keberangkatan (misal Jakarta) dan kedatangan
-        $defaultDeparture = Airport::where('iata_code', 'CGK')->first();
-        $defaultArrival = Airport::where('iata_code', 'DPS')->first();
+        $defaultDeparture = Airport::active()->where('iata_code', 'CGK')->first();
+        $defaultArrival = Airport::active()->where('iata_code', 'DPS')->first();
 
-        // Fallback ke bandara pertama yang tersedia agar halaman tidak error
+        // Fallback ke bandara pertama yang aktif agar halaman tidak error
         // saat data master bandara belum diisi.
         if (!$defaultDeparture) {
-            $defaultDeparture = Airport::first();
+            $defaultDeparture = Airport::active()->first();
         }
         if (!$defaultArrival) {
-            $defaultArrival = Airport::first();
+            $defaultArrival = Airport::active()->first();
         }
 
         // 2. Waktu saat ini untuk memastikan kita hanya mengambil penerbangan yang belum berangkat
@@ -34,7 +34,8 @@ class FlightController extends Controller
 
         // 3. Ambil semua bandara/destinasi yang di-set "Populer" oleh admin,
         // (Kecualikan bandara keberangkatan default agar tidak mencari tiket Jakarta ke Jakarta)
-        $popularDestinations = Airport::where('is_popular', true)
+        $popularDestinations = Airport::active()
+            ->where('is_popular', true)
             ->where('id', '!=', $defaultDeparture->id ?? 0)
             ->get();
 
@@ -44,7 +45,7 @@ class FlightController extends Controller
             // Buat base query pencarian tiket dari CGK ke destinasi populer ini
             $baseQuery = Flight::where('departure_airport_id', $defaultDeparture->id)
                 ->where('arrival_airport_id', $destination->id)
-                ->where('is_available', true)
+                ->active()
                 ->where('departure_time', '>', $now);
 
             // Gunakan `clone` agar base query tidak tertimpa saat mencari per kelas
@@ -61,7 +62,7 @@ class FlightController extends Controller
 
 
         // AMBIL DATA MASKAPAI AKTIF
-        $airlines = Airline::where('is_active', true)->get();
+        $airlines = Airline::active()->get();
 
         return view('frontend.welcome', compact(
             'airports',
@@ -125,9 +126,9 @@ class FlightController extends Controller
 
         // Pencarian Utama
         $query = Flight::with('airline')
+            ->active()
             ->where('departure_airport_id', $request->departure_airport_id)
             ->where('arrival_airport_id', $request->arrival_airport_id)
-            ->where('is_available', true)
             ->where('class', $request->flight_class)
             ->where('available_seats', '>=', $seatsRequired)
             ->whereDate('departure_time', $activeDate);
@@ -158,7 +159,7 @@ class FlightController extends Controller
 
         if ($flights->isNotEmpty()) {
             $catalogFlights = Flight::with(['airline', 'departureAirport', 'arrivalAirport'])
-                ->where('is_available', true)
+                ->active()
                 ->where('departure_time', '>=', $referenceDateTime)
                 ->where('class', $request->flight_class)
                 ->where(function ($query) use ($request) {
@@ -170,7 +171,7 @@ class FlightController extends Controller
         } else {
             $catalogTitle = 'Penerbangan Berikutnya untuk Rute & Kelas Ini';
             $catalogFlights = Flight::with(['airline', 'departureAirport', 'arrivalAirport'])
-                ->where('is_available', true)
+                ->active()
                 ->where('departure_airport_id', $request->departure_airport_id)
                 ->where('arrival_airport_id', $request->arrival_airport_id)
                 ->where('class', $request->flight_class)
@@ -182,7 +183,7 @@ class FlightController extends Controller
             if ($catalogFlights->isEmpty()) {
                 $catalogTitle = 'Eksplor Rute Maskapai Aktif Lainnya';
                 $catalogFlights = Flight::with(['airline', 'departureAirport', 'arrivalAirport'])
-                    ->where('is_available', true)
+                    ->active()
                     ->where('departure_time', '>=', $referenceDateTime)
                     ->orderByRaw("ABS(TIMESTAMPDIFF(MINUTE, ?, departure_time))", [$referenceDateTime])
                     ->take(6)->get();
@@ -211,12 +212,12 @@ class FlightController extends Controller
 
     public function airlineFlights($id)
     {
-        $airline = Airline::where('is_active', true)->findOrFail($id);
+        $airline = Airline::active()->findOrFail($id);
         $now = Carbon::now('Asia/Jakarta');
 
         $routeGroups = Flight::with(['departureAirport', 'arrivalAirport'])
             ->where('airline_id', $airline->id)
-            ->where('is_available', true)
+            ->active()
             ->where('available_seats', '>', 0)
             ->where('departure_time', '>', $now)
             ->get()
@@ -295,7 +296,7 @@ class FlightController extends Controller
 
         $flights = Flight::with(['departureAirport', 'arrivalAirport'])
             ->where('airline_id', $airline->id)
-            ->where('is_available', true)
+            ->active()
             ->where('available_seats', '>', 0)
             ->whereDate('departure_time', $selectedDate)
             ->when($selectedDate === $today->format('Y-m-d'), function ($query) use ($now) {
