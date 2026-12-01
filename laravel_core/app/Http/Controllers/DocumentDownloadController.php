@@ -6,7 +6,7 @@ use App\Models\Booking;
 use App\Models\Passenger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Unduhan terproteksi untuk dokumen identitas penumpang (KTP/Paspor)
@@ -21,9 +21,9 @@ class DocumentDownloadController extends Controller
      *
      * @param  string  $type  'ktp' | 'passport' | 'eticket'
      * @param  int  $id  ID penumpang (ktp/passport) atau ID booking (eticket)
-     * @return BinaryFileResponse
+     * @return Response
      */
-    public function download(Request $request, string $type, int $id): BinaryFileResponse
+    public function download(Request $request, string $type, int $id): Response
     {
         $user = $request->user();
 
