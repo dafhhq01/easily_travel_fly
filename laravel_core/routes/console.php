@@ -10,3 +10,7 @@ Artisan::command('inspire', function () {
 
 // Rilis seat hold yang sudah kedaluwarsa setiap menit (P0-5).
 Schedule::command('inventory:release-expired')->everyMinute();
+
+// Anonimisasi dan hapus dokumen identitas penumpang yang kedaluwarsa retensi
+// setiap hari pagi (P1-2). Tidak menghapus histori transaksi keuangan.
+Schedule::command('documents:purge-expired')->daily();

@@ -2,6 +2,11 @@
 
 namespace App\Providers;
 
+use App\Models\Booking;
+use App\Models\Passenger;
+use App\Policies\BookingPolicy;
+use App\Policies\PassengerDocumentPolicy;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +24,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Daftarkan policy akses booking dan dokumen identitas penumpang (P1-2).
+        Gate::policy(Booking::class, BookingPolicy::class);
+        Gate::policy(Passenger::class, PassengerDocumentPolicy::class);
     }
 }

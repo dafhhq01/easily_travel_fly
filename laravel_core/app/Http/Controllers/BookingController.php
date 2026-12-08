@@ -129,11 +129,17 @@ class BookingController extends Controller
         // MULTIPLIER UNTUK HALAMAN CHECKOUT
         $tripMultiplier = in_array($tripType, ['round_trip', 'multi_city']) ? 2 : 1;
 
-        // Kalkulasi addons dikali multiplier
-        $totalInsurancePrice = $hasInsurance ? (75000 * $totalPassengers * $tripMultiplier) : 0;
-        $totalBaggagePrice = $hasBaggage ? (150000 * $totalPassengers * $tripMultiplier) : 0;
+        // Kalkulasi addons berdasarkan konfigurasi (P1-3/P1-4)
+        $insuranceUnit = (int) config('booking.addons.insurance.price', 75000);
+        $baggageUnit = (int) config('booking.addons.baggage.price', 150000);
+        $multiplier = in_array($tripType, ['round_trip', 'multi_city']) ? (int) config('booking.round_trip_multiplier', 2) : 1;
+        $adminFee = (int) config('booking.fees.admin_fee', 0);
+        $tax = (int) config('booking.fees.tax', 0);
 
-        $grandTotal = $totalTicketPrice + $totalInsurancePrice + $totalBaggagePrice;
+        $totalInsurancePrice = $hasInsurance ? ($insuranceUnit * $totalPassengers * $multiplier) : 0;
+        $totalBaggagePrice = $hasBaggage ? ($baggageUnit * $totalPassengers * $multiplier) : 0;
+
+        $grandTotal = $totalTicketPrice + $totalInsurancePrice + $totalBaggagePrice + $adminFee + $tax;
 
         return view('frontend.checkout', [
             'flight'          => $flight,

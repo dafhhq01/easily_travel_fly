@@ -115,13 +115,20 @@ class BookingService
                 }
             }
 
-            // --- Perhitungan harga (harga diambil dari flight saat ini) ---
+            // --- Perhitungan harga berdasarkan konfigurasi add-on (P1-3/P1-4) ---
             $outboundTotal = $outbound->price * $totalPassengers;
             $returnTotal = $returnFlight ? ($returnFlight->price * $totalPassengers) : 0;
-            $multiplier = ($tripType === 'round_trip') ? 2 : 1;
-            $insurancePrice = $validated['insurance'] ? (75000 * $totalPassengers * $multiplier) : 0;
-            $baggagePrice = $validated['baggage'] ? (150000 * $totalPassengers * $multiplier) : 0;
-            $grandTotal = $outboundTotal + $returnTotal + $insurancePrice + $baggagePrice;
+            $multiplier = ($tripType === 'round_trip') ? (int) config('booking.round_trip_multiplier', 2) : 1;
+
+            $insuranceUnit = (int) config('booking.addons.insurance.price', 75000);
+            $baggageUnit = (int) config('booking.addons.baggage.price', 150000);
+            $insurancePrice = $validated['insurance'] ? ($insuranceUnit * $totalPassengers * $multiplier) : 0;
+            $baggagePrice = $validated['baggage'] ? ($baggageUnit * $totalPassengers * $multiplier) : 0;
+
+            $adminFee = (int) config('booking.fees.admin_fee', 0);
+            $tax = (int) config('booking.fees.tax', 0);
+
+            $grandTotal = $outboundTotal + $returnTotal + $insurancePrice + $baggagePrice + $adminFee + $tax;
 
             $bookingCode = 'EAS-' . Carbon::now()->format('Ymd') . '-' . strtoupper(Str::random(4));
 
@@ -140,7 +147,7 @@ class BookingService
                 'total_price'      => $grandTotal,
                 'payment_status'   => OrderStatusTransitionService::PAYMENT_PENDING,
                 'order_status'     => OrderStatusTransitionService::FULFILLMENT_AWAITING_TICKET,
-                'snapshot'         => $this->buildSnapshot($outbound, $returnFlight, $tripType, $totalPassengers, $insurancePrice, $baggagePrice, $grandTotal),
+                'snapshot'         => $this->buildSnapshot($outbound, $returnFlight, $tripType, $totalPassengers, $multiplier, $insuranceUnit, $baggageUnit, $insurancePrice, $baggagePrice, $adminFee, $tax, $grandTotal),
                 'snapshot_at'      => now(),
             ]);
 
@@ -227,20 +234,80 @@ class BookingService
     }
 
     /**
-     * Bangun snapshot immutable yang melacak harga, rute, maskapai, dan jadwal
-     * pada saat booking dibuat.
+     * Bangun snapshot immutable yang melacak harga, rute, maskapai, jadwal,
+     * dan breakdown biaya (asuransi, bagasi, admin, pajak, kelipatan
+     * round-trip) agar konsisten antara review, gateway, email, dan admin.
      */
-    protected function buildSnapshot(Flight $outbound, ?Flight $return, string $tripType, int $totalPassengers, int $insurancePrice, int $baggagePrice, int $grandTotal): array
-    {
+    protected function buildSnapshot(
+        Flight $outbound,
+        ?Flight $return,
+        string $tripType,
+        int $totalPassengers,
+        int $roundTripMultiplier,
+        int $insuranceUnit,
+        int $baggageUnit,
+        int $insurancePrice,
+        int $baggagePrice,
+        int $adminFee,
+        int $tax,
+        int $grandTotal
+    ): array {
+        $subtotal = ($outbound->price * $totalPassengers) + ($return ? ($return->price * $totalPassengers) : 0);
+
         $snapshot = [
-            'currency' => 'IDR',
+            'currency' => config('booking.currency', 'IDR'),
             'trip_type' => $tripType,
+            'round_trip_multiplier' => $roundTripMultiplier,
             'total_passengers' => $totalPassengers,
+            // Biaya dasar per kaki penerbangan (base fare) diambil pada saat
+            // booking dibuat dan tidak berubah meski data flight nanti berubah.
+            'outbound' => array_merge($this->flightSnapshot($outbound), [
+                'base_fare' => $outbound->price,
+                'subtotal' => $outbound->price * $totalPassengers,
+            ]),
             'insurance_price' => $insurancePrice,
             'baggage_price' => $baggagePrice,
+            'admin_fee' => $adminFee,
+            'tax' => $tax,
             'total_price' => $grandTotal,
             'captured_at' => now()->toISOString(),
-            'outbound' => $this->flightSnapshot($outbound),
+            // Breakdown terstruktur untuk konsistensi review/gateway/email/admin.
+            'breakdown' => [
+                'legs' => [
+                    'outbound' => [
+                        'base_fare' => $outbound->price,
+                        'subtotal' => $outbound->price * $totalPassengers,
+                    ],
+                    'return' => $return ? [
+                        'base_fare' => $return->price,
+                        'subtotal' => $return->price * $totalPassengers,
+                    ] : null,
+                ],
+                'addons' => [
+                    'insurance' => [
+                        'unit_price' => $insuranceUnit,
+                        'total' => $insurancePrice,
+                        'enabled' => $insurancePrice > 0,
+                    ],
+                    'baggage' => [
+                        'unit_price' => $baggageUnit,
+                        'total' => $baggagePrice,
+                        'enabled' => $baggagePrice > 0,
+                    ],
+                ],
+                'fees' => [
+                    'admin_fee' => $adminFee,
+                    'tax' => $tax,
+                ],
+                'totals' => [
+                    'subtotal' => $subtotal,
+                    'insurance_price' => $insurancePrice,
+                    'baggage_price' => $baggagePrice,
+                    'admin_fee' => $adminFee,
+                    'tax' => $tax,
+                    'grand_total' => $grandTotal,
+                ],
+            ],
         ];
 
         if ($return) {

@@ -14,6 +14,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    * Retensi dokumen identitas penumpang (hari)
+    |--------------------------------------------------------------------------
+    *
+    * Dokumen identitas (KTP/Paspor) yang melewati batas waktu retensi akan
+    * dianonimasi/dihapus oleh command documents:purge-expired tanpa
+    * menghapus histori transaksi keuangan (booking, payment attempt, log).
+    */
+    'document_retention_days' => env('DOCUMENT_RETENTION_DAYS', 90),
+
+    /*
+    |--------------------------------------------------------------------------
     * Mata uang transaksi
     |--------------------------------------------------------------------------
     */

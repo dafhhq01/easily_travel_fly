@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Booking;
 use App\Models\Passenger;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -12,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Unduhan terproteksi untuk dokumen identitas penumpang (KTP/Paspor)
  * dan e-tiket. File disimpan pada disk `private` di luar web root, sehingga
  * tidak dapat diakses langsung melalui URL publik. Setiap request memverifikasi
- * hak akses: role admin atau kepemilikan user_id booking.
+ * hak akses melalui Policy: role admin atau kepemilikan user_id booking.
  */
 class DocumentDownloadController extends Controller
 {
@@ -31,11 +32,9 @@ class DocumentDownloadController extends Controller
             abort(403, 'Anda harus login untuk mengunduh dokumen ini.');
         }
 
-        $isAdmin = $user->role === 'admin';
-
         $path = match ($type) {
-            'ktp', 'passport' => $this->identityDocumentPath($user, $isAdmin, $id, $type),
-            'eticket' => $this->eTicketPath($user, $isAdmin, $id),
+            'ktp', 'passport' => $this->identityDocumentPath($user, $id, $type),
+            'eticket' => $this->eTicketPath($user, $id),
             default => abort(403, 'Jenis dokumen tidak valid.'),
         };
 
@@ -46,24 +45,22 @@ class DocumentDownloadController extends Controller
         return Storage::disk('private')->download($path);
     }
 
-    protected function identityDocumentPath($user, bool $isAdmin, int $passengerId, string $type): ?string
+    protected function identityDocumentPath($user, int $passengerId, string $type): ?string
     {
         $passenger = Passenger::with('booking.user')->findOrFail($passengerId);
 
-        if (!$isAdmin && $passenger->booking->user_id !== $user->id) {
-            abort(403, 'Anda tidak berhak mengakses dokumen identitas penumpang ini.');
-        }
+        // Otorisasi melalui Policy (P1-2): admin atau pemilik booking.
+        Gate::authorize('download', $passenger);
 
         return $type === 'ktp' ? $passenger->ktp_path : $passenger->passport_path;
     }
 
-    protected function eTicketPath($user, bool $isAdmin, int $bookingId): ?string
+    protected function eTicketPath($user, int $bookingId): ?string
     {
-        $booking = Booking::findOrFail($bookingId);
+        $booking = Booking::with('user')->findOrFail($bookingId);
 
-        if (!$isAdmin && $booking->user_id !== $user->id) {
-            abort(403, 'Anda tidak berhak mengakses e-tiket pesanan ini.');
-        }
+        // Otorisasi melalui Policy (P1-2): admin atau pemilik booking.
+        Gate::authorize('view', $booking);
 
         return $booking->ticket_file_path;
     }
