@@ -80,4 +80,26 @@ class Booking extends Model
     {
         return $this->hasMany(SeatHold::class);
     }
+
+    /**
+     * Relasi ke semua upaya pembayaran (payment attempt) milik booking ini.
+     * Satu booking boleh memiliki beberapa attempt (per provider), namun hanya
+     * satu pembayaran yang terkonfirmasi (P1-5).
+     */
+    public function paymentAttempts(): HasMany
+    {
+        return $this->hasMany(PaymentAttempt::class);
+    }
+
+    /**
+     * Attempt pembayaran terbaru untuk provider tertentu.
+     */
+    public function latestPaymentAttempt(?string $provider = null): ?PaymentAttempt
+    {
+        $query = $this->paymentAttempts()->latest();
+        if ($provider) {
+            $query->where('provider', $provider);
+        }
+        return $query->first();
+    }
 }

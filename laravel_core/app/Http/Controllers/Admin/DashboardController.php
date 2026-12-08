@@ -7,6 +7,8 @@ use App\Models\Booking;
 use App\Models\OrderStatusLog;
 use App\Services\DokuService;
 use App\Services\OrderStatusTransitionService;
+use App\Support\SafeError;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
@@ -14,27 +16,146 @@ use Illuminate\Validation\Rule;
 
 class DashboardController extends Controller
 {
+    // Kolom yang diizinkan untuk pengurutan (mencegah order by injectasi).
+    public const SORT_ALLOWLIST = [
+        'booking_code',
+        'total_price',
+        'payment_status',
+        'order_status',
+        'created_at',
+        'updated_at',
+    ];
+
+    // Nilai status yang diizinkan untuk filter.
+    public const PAYMENT_STATUS_ALLOWLIST = [
+        OrderStatusTransitionService::PAYMENT_PENDING,
+        OrderStatusTransitionService::PAYMENT_PAID,
+        OrderStatusTransitionService::PAYMENT_FAILED,
+        OrderStatusTransitionService::PAYMENT_REFUNDED,
+    ];
+
+    public const ORDER_STATUS_ALLOWLIST = [
+        OrderStatusTransitionService::FULFILLMENT_AWAITING_TICKET,
+        OrderStatusTransitionService::FULFILLMENT_TICKET_UPLOADED,
+        OrderStatusTransitionService::FULFILLMENT_COMPLETED,
+        OrderStatusTransitionService::FULFILLMENT_CANCELLED,
+    ];
+
+    public const GATEWAY_ALLOWLIST = ['midtrans', 'doku'];
+
     /**
-     * Menampilkan semua daftar pesanan masuk di Dashboard Admin
+     * Menampilkan daftar pesanan dengan pencarian, filter, dan pagination
+     * di sisi server (P1-10). Tidak memanggil API provider saat halaman dimuat.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $bookings = Booking::with(['user', 'flight.airline', 'flight.departureAirport', 'flight.arrivalAirport'])
-            ->latest()
-            ->paginate(25)
+        $validated = $request->validate([
+            'search'     => 'nullable|string|max:100',
+            'payment_status' => ['nullable', Rule::in(self::PAYMENT_STATUS_ALLOWLIST)],
+            'order_status'   => ['nullable', Rule::in(self::ORDER_STATUS_ALLOWLIST)],
+            'gateway'    => ['nullable', Rule::in(self::GATEWAY_ALLOWLIST)],
+            'route'      => 'nullable|string|max:100',
+            'date_from'  => 'nullable|date',
+            'date_to'    => 'nullable|date|after_or_equal:date_from',
+            'sort'       => ['nullable', Rule::in(self::SORT_ALLOWLIST)],
+            'dir'        => ['nullable', Rule::in(['asc', 'desc'])],
+            'per_page'   => 'nullable|integer|min:1|max:100',
+        ], [
+            'payment_status.in' => 'Status pembayaran tidak valid.',
+            'order_status.in'   => 'Status pemenuhan tidak valid.',
+            'gateway.in'        => 'Gateway pembayaran tidak valid.',
+            'sort.in'           => 'Urutan tidak valid.',
+            'dir.in'            => 'Arah urutan tidak valid.',
+        ]);
+
+        $query = Booking::with([
+            'user',
+            'flight.airline',
+            'flight.departureAirport',
+            'flight.arrivalAirport',
+        ]);
+
+        // --- Pencarian server-side (terindeks pada booking_code & user) ---
+        if ($validated['search'] !== null && $validated['search'] !== '') {
+            $s = $validated['search'];
+            $query->where(function ($q) use ($s) {
+                $q->where('booking_code', 'like', '%'.$s.'%')
+                    ->orWhereHas('user', function ($u) use ($s) {
+                        $u->where('name', 'like', '%'.$s.'%')
+                            ->orWhere('email', 'like', '%'.$s.'%');
+                    });
+            });
+        }
+
+        // --- Filter allowlist ---
+        if ($validated['payment_status']) {
+            $query->where('payment_status', $validated['payment_status']);
+        }
+        if ($validated['order_status']) {
+            $query->where('order_status', $validated['order_status']);
+        }
+        if ($validated['gateway']) {
+            $query->whereHas('paymentAttempts', function ($q) use ($validated) {
+                $q->where('provider', $validated['gateway']);
+            });
+        }
+        if ($validated['route'] !== null && $validated['route'] !== '') {
+            $route = $validated['route'];
+            $query->whereHas('flight', function ($q) use ($route) {
+                $q->where(function ($f) use ($route) {
+                    $f->whereHas('departureAirport,arrivalAirport', function ($a) use ($route) {
+                        $a->where('iata_code', 'like', '%'.$route.'%')
+                            ->orWhere('city_name', 'like', '%'.$route.'%');
+                    });
+                });
+            });
+        }
+        if ($validated['date_from']) {
+            $query->whereDate('created_at', '>=', $validated['date_from']);
+        }
+        if ($validated['date_to']) {
+            $query->whereDate('created_at', '<=', $validated['date_to']);
+        }
+
+        // --- Sortir allowlist ---
+        $sort = $validated['sort'] ?? 'created_at';
+        $dir = $validated['dir'] ?? 'desc';
+        $query->orderBy($sort, $dir);
+
+        $perPage = (int) ($validated['per_page'] ?? 25);
+
+        $bookings = $query->paginate($perPage)
             ->appends(request()->query());
 
-        // Hitung omset berdasarkan status pembayaran, bukan status pemenuhan tiket.
-        $totalRevenue = $bookings->where('payment_status', 'paid')->sum('total_price');
+        // Statistik dihitung dari query dasar (tanpa pagination) agar akurat.
+        // orderBy tidak berpengaruh pada count/sum agregat.
+        $statsQuery = clone $query;
+
+        $totalOrders = $statsQuery->count();
+        $totalRevenue = (int) $statsQuery->where('payment_status', OrderStatusTransitionService::PAYMENT_PAID)
+            ->sum('total_price');
+        $pendingOrders = (int) $statsQuery->where('payment_status', OrderStatusTransitionService::PAYMENT_PENDING)->count();
+        $paidOrders = (int) $statsQuery->where('payment_status', OrderStatusTransitionService::PAYMENT_PAID)->count();
 
         $stats = [
-            'total_orders'    => $bookings->total(),
+            'total_orders'    => $totalOrders,
             'total_revenue'   => $totalRevenue,
-            'pending_orders'  => $bookings->where('payment_status', 'pending')->count(),
-            'paid_orders'     => $bookings->where('payment_status', 'paid')->count(),
+            'pending_orders'  => $pendingOrders,
+            'paid_orders'     => $paidOrders,
         ];
 
-        return view('admin.dashboard', compact('bookings', 'stats'));
+        $now = Carbon::now();
+        $hour = (int) $now->format('H');
+        $greeting = $hour < 11 ? 'Selamat pagi' : ($hour < 15 ? 'Selamat siang' : ($hour < 18 ? 'Selamat sore' : 'Selamat malam'));
+        $icon = $hour < 11 ? 'sun' : ($hour < 15 ? 'clock' : ($hour < 18 ? 'sunset' : 'moon'));
+
+        return view('admin.dashboard', compact(
+            'bookings',
+            'stats',
+            'greeting',
+            'icon',
+            'validated'
+        ));
     }
 
     /**
@@ -47,7 +168,6 @@ class DashboardController extends Controller
             'flight.airline',
             'flight.departureAirport',
             'flight.arrivalAirport',
-            // Tambahkan relasi returnFlight di bawah ini agar data kepulangan ikut terbawa
             'returnFlight.airline',
             'returnFlight.departureAirport',
             'returnFlight.arrivalAirport',
@@ -68,7 +188,7 @@ class DashboardController extends Controller
     public function updateStatus(Request $request, $id, OrderStatusTransitionService $transitionService)
     {
         $request->validate([
-            'order_status' => ['required', 'string', Rule::in([
+            'order_status' => ['required', Rule::in([
                 OrderStatusTransitionService::FULFILLMENT_AWAITING_TICKET,
                 OrderStatusTransitionService::FULFILLMENT_TICKET_UPLOADED,
                 OrderStatusTransitionService::FULFILLMENT_COMPLETED,
@@ -96,13 +216,12 @@ class DashboardController extends Controller
      */
     public function uploadTicket(Request $request, $id)
     {
-        // 1. Validasi dengan batas 5MB (5120 KB) & pesan error custom berbahasa Indonesia
         $request->validate([
             'ticket_file' => [
                 'required',
                 'file',
                 'mimes:pdf',
-                'max:5120', // Maksimal 5 MB
+                'max:5120',
             ],
         ], [
             'ticket_file.required' => 'Wajib memilih file e-tiket PDF sebelum menekan tombol upload.',
@@ -121,8 +240,6 @@ class DashboardController extends Controller
 
             $filePath = $request->file('ticket_file')->store('etickets', 'private');
 
-            // Upload e-tiket adalah tindakan PEMENUHAN, bukan bukti uang diterima.
-            // Hanya ubah order_status (fulfillment), JANGAN payment_status.
             app(OrderStatusTransitionService::class)->transitionFulfillment(
                 $booking,
                 OrderStatusTransitionService::FULFILLMENT_TICKET_UPLOADED,

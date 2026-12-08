@@ -6,6 +6,7 @@ use App\Mail\PaymentSuccessMail;
 use App\Models\Booking;
 use App\Models\ProviderEvent;
 use App\Services\OrderStatusTransitionService;
+use App\Support\SafeError;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -108,19 +109,26 @@ class DokuService
             $digest
         );
 
-        $response = Http::withHeaders([
-            'Client-Id' => $this->clientId,
-            'Request-Id' => $requestId,
-            'Request-Timestamp' => $requestTimestamp,
-            'Signature' => 'HMACSHA256=' . $signature,
-            'Content-Type' => 'application/json',
-        ])->withBody($jsonBody, 'application/json')
+        $response = Http::timeout((int) config('booking.providers.doku.timeout', 30))
+            ->withHeaders([
+                'Client-Id' => $this->clientId,
+                'Request-Id' => $requestId,
+                'Request-Timestamp' => $requestTimestamp,
+                'Signature' => 'HMACSHA256=' . $signature,
+                'Content-Type' => 'application/json',
+            ])->withBody($jsonBody, 'application/json')
             ->post($this->baseUrl . $requestTarget);
 
         if (!$response->successful()) {
-            throw new RuntimeException(
-                'DOKU API error (' . $response->status() . '): ' . $response->body()
-            );
+            // Jangan sertakan response body mentah provider ke exception agar
+            // rahasia provider tidak bocor ke lapisan atas/browser.
+            Log::warning('DOKU createPayment gagal', SafeError::redact([
+                'correlation_id' => $requestId,
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]));
+
+            throw new RuntimeException('DOKU API error ('.$response->status().').');
         }
 
         $data = $response->json();
@@ -129,11 +137,6 @@ class DokuService
         if (empty($paymentUrl)) {
             throw new RuntimeException('DOKU API tidak mengembalikan payment.url.');
         }
-
-        $booking->update([
-            'midtrans_snap_token' => $paymentUrl,
-            'midtrans_order_id' => $booking->booking_code,
-        ]);
 
         return $paymentUrl;
     }
@@ -203,11 +206,11 @@ class DokuService
         ])->get($this->baseUrl . $requestTarget);
 
         if (!$response->successful()) {
-            Log::warning('DOKU Check Status API gagal', [
+            Log::warning('DOKU Check Status API gagal', SafeError::redact([
                 'invoice_number' => $invoiceNumber,
                 'status' => $response->status(),
                 'body' => $response->body(),
-            ]);
+            ]));
             return null;
         }
 
