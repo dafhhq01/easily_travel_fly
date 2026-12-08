@@ -101,21 +101,29 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
 
 Route::get('/search-airports', function (Request $request) {
-    $query = $request->get('q');
-    
-    // Minimal 2 karakter untuk mulai mencari
-    if (strlen($query) < 2) {
-        return response()->json([]);
-    }
+    // Validasi eksplisit: q wajib string, maksimal 50 karakter (P1-7).
+    $validated = $request->validate([
+        'q' => ['required', 'string', 'max:50'],
+    ]);
 
-    $airports = Airport::where('city_name', 'like', "%{$query}%")
-        ->orWhere('airport_name', 'like', "%{$query}%")
-        ->orWhere('iata_code', 'like', "%{$query}%")
-        ->limit(10) // Batasi hasil agar modal tidak terlalu penuh
-        ->get();
+    $q = $validated['q'];
+
+    $airports = Airport::where('city_name', 'like', "%{$q}%")
+        ->orWhere('airport_name', 'like', "%{$q}%")
+        ->orWhere('iata_code', 'like', "%{$q}%")
+        ->limit(10)
+        ->get()
+        ->map(fn ($airport) => [
+            // Hanya field minimum yang dibutuhkan autocomplete (P1-7).
+            'id' => $airport->id,
+            'code' => $airport->iata_code,
+            'name' => $airport->airport_name,
+            'city' => $airport->city_name,
+            'country' => $airport->country,
+        ]);
 
     return response()->json($airports);
-});
+})->middleware('throttle:60,1')->name('search-airports');
 
 Route::middleware('auth')->group(function () {
     Route::get('/checkout', [BookingController::class, 'checkoutForm'])->name('checkout.form');

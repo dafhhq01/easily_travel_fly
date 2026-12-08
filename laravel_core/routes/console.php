@@ -14,3 +14,7 @@ Schedule::command('inventory:release-expired')->everyMinute();
 // Anonimisasi dan hapus dokumen identitas penumpang yang kedaluwarsa retensi
 // setiap hari pagi (P1-2). Tidak menghapus histori transaksi keuangan.
 Schedule::command('documents:purge-expired')->daily();
+
+// Rekonsiliasi transaksi pembayaran pending ke API provider setiap jam
+// (P1-10). Tidak dipanggil saat admin membuka halaman dashboard.
+Schedule::command('payments:reconcile-pending')->hourly();
