@@ -15,6 +15,7 @@ class PaymentAttempt extends Model
         'provider',
         'provider_reference',
         'request_id',
+        'token',
         'amount',
         'currency',
         'status',

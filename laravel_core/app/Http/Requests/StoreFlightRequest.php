@@ -34,7 +34,7 @@ class StoreFlightRequest extends FormRequest
             'class'                => ['required', Rule::in(['Ekonomi', 'Bisnis', 'Business', 'First Class'])],
             'price'                => ['required', 'numeric', 'min:0', 'max:1000000000'],
             'status'               => ['nullable', Rule::in(['active', 'inactive', 'archived'])],
-            'repeat_days'          => ['nullable', 'integer', 'min:1|max:60'],
+            'repeat_days'          => ['nullable', 'integer', 'min:1', 'max:60'],
             'idempotency_key'      => ['nullable', 'string', 'max:255'],
         ];
     }
