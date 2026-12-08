@@ -76,31 +76,37 @@ class DashboardController extends Controller
         ]);
 
         // --- Pencarian server-side (terindeks pada booking_code & user) ---
-        if ($validated['search'] !== null && $validated['search'] !== '') {
-            $s = $validated['search'];
-            $query->where(function ($q) use ($s) {
-                $q->where('booking_code', 'like', '%'.$s.'%')
-                    ->orWhereHas('user', function ($u) use ($s) {
-                        $u->where('name', 'like', '%'.$s.'%')
-                            ->orWhere('email', 'like', '%'.$s.'%');
+        $search = $validated['search'] ?? null;
+        if ($search !== null && $search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('booking_code', 'like', '%'.$search.'%')
+                    ->orWhereHas('user', function ($u) use ($search) {
+                        $u->where('name', 'like', '%'.$search.'%')
+                            ->orWhere('email', 'like', '%'.$search.'%');
                     });
             });
         }
 
         // --- Filter allowlist ---
-        if ($validated['payment_status']) {
-            $query->where('payment_status', $validated['payment_status']);
+        $paymentStatus = $validated['payment_status'] ?? null;
+        $orderStatus = $validated['order_status'] ?? null;
+        $gateway = $validated['gateway'] ?? null;
+        $route = $validated['route'] ?? null;
+        $dateFrom = $validated['date_from'] ?? null;
+        $dateTo = $validated['date_to'] ?? null;
+
+        if ($paymentStatus) {
+            $query->where('payment_status', $paymentStatus);
         }
-        if ($validated['order_status']) {
-            $query->where('order_status', $validated['order_status']);
+        if ($orderStatus) {
+            $query->where('order_status', $orderStatus);
         }
-        if ($validated['gateway']) {
-            $query->whereHas('paymentAttempts', function ($q) use ($validated) {
-                $q->where('provider', $validated['gateway']);
+        if ($gateway) {
+            $query->whereHas('paymentAttempts', function ($q) use ($gateway) {
+                $q->where('provider', $gateway);
             });
         }
-        if ($validated['route'] !== null && $validated['route'] !== '') {
-            $route = $validated['route'];
+        if ($route !== null && $route !== '') {
             $query->whereHas('flight', function ($q) use ($route) {
                 $q->where(function ($f) use ($route) {
                     $f->whereHas('departureAirport,arrivalAirport', function ($a) use ($route) {
@@ -110,11 +116,11 @@ class DashboardController extends Controller
                 });
             });
         }
-        if ($validated['date_from']) {
-            $query->whereDate('created_at', '>=', $validated['date_from']);
+        if ($dateFrom) {
+            $query->whereDate('created_at', '>=', $dateFrom);
         }
-        if ($validated['date_to']) {
-            $query->whereDate('created_at', '<=', $validated['date_to']);
+        if ($dateTo) {
+            $query->whereDate('created_at', '<=', $dateTo);
         }
 
         // --- Sortir allowlist ---

@@ -243,7 +243,7 @@
                         <span>Terapkan</span>
                     </button>
 
-                    @if($request->filled(['search', 'payment_status', 'order_status', 'gateway', 'route', 'date_from', 'date_to']))
+                    @if(request()->filled(['search', 'payment_status', 'order_status', 'gateway', 'route', 'date_from', 'date_to']))
                         <a href="{{ route('admin.dashboard') }}"
                             class="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs py-2.5 rounded-xl transition active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer" title="Reset Filter">
                             <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
@@ -381,7 +381,11 @@
                         dari {{ $bookings->total() }} data
                     </div>
                     <div>
-                        {{ $bookings->appends(request()->query()->except(['page']))->links() }}
+                        <?php
+                        $queryParams = request()->query();
+                        unset($queryParams['page']);
+                        ?>
+                        {{ $bookings->appends($queryParams)->links() }}
                     </div>
                 </div>
             @endif
