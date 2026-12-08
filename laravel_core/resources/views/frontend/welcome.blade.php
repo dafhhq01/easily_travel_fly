@@ -311,7 +311,7 @@
                         <div
                             class="flex flex-col justify-center p-4 bg-transparent hover:bg-white/5 rounded-2xl transition-all cursor-pointer group relative">
                             <input type="hidden" name="departure_airport_id" id="input_departure"
-                                value="{{ $defaultDeparture->id }}" required>
+                                value="{{ optional($defaultDeparture)->id ?? 0 }}" required>
 
                             <div onclick="openDestinationModal('departure')"
                                 class="w-full flex flex-col justify-center">
@@ -319,11 +319,11 @@
                                     class="text-[10px] font-bold text-white/50 uppercase tracking-widest mb-1 select-none cursor-pointer">Dari</label>
                                 <div class="flex flex-col">
                                     <span class="text-2xl md:text-3xl font-extrabold text-white tracking-tight truncate"
-                                        id="iata_departure">{{ $defaultDeparture->iata_code }}</span>
+                                        id="iata_departure">{{ optional($defaultDeparture)->iata_code ?? '-' }}</span>
                                     <span class="text-xs md:text-sm font-bold text-white mt-0.5 truncate"
-                                        id="city_departure">{{ $defaultDeparture->city_name }}</span>
+                                        id="city_departure">{{ optional($defaultDeparture)->city_name ?? '-' }}</span>
                                     <span class="text-xs text-white/50 font-medium line-clamp-1"
-                                        id="name_departure">{{ $defaultDeparture->airport_name }}</span>
+                                        id="name_departure">{{ optional($defaultDeparture)->airport_name ?? '-' }}</span>
                                 </div>
                             </div>
                         </div>
@@ -341,7 +341,7 @@
                         <div
                             class="flex flex-col justify-center p-4 bg-transparent hover:bg-white/5 rounded-2xl transition-all cursor-pointer group relative">
                             <input type="hidden" name="arrival_airport_id" id="input_arrival"
-                                value="{{ $defaultArrival->id }}" required>
+                                value="{{ optional($defaultArrival)->id ?? 0 }}" required>
 
                             <div onclick="openDestinationModal('arrival')"
                                 class="w-full flex flex-col justify-center items-end text-right">
@@ -349,11 +349,11 @@
                                     class="text-[10px] font-bold text-white/50 uppercase tracking-widest mb-1 select-none cursor-pointer">Ke</label>
                                 <div class="flex flex-col items-end">
                                     <span class="text-2xl md:text-3xl font-extrabold text-white tracking-tight"
-                                        id="iata_arrival">{{ $defaultArrival->iata_code }}</span>
+                                        id="iata_arrival">{{ optional($defaultArrival)->iata_code ?? '-' }}</span>
                                     <span class="text-xs md:text-sm font-bold text-white mt-0.5"
-                                        id="city_arrival">{{ $defaultArrival->city_name }}</span>
+                                        id="city_arrival">{{ optional($defaultArrival)->city_name ?? '-' }}</span>
                                     <span class="text-xs text-white/50 font-medium line-clamp-1 text-right"
-                                        id="name_arrival">{{ $defaultArrival->airport_name }}</span>
+                                        id="name_arrival">{{ optional($defaultArrival)->airport_name ?? '-' }}</span>
                                 </div>
                             </div>
                         </div>
@@ -385,7 +385,7 @@
                             <div
                                 class="flex flex-col justify-center p-4 bg-transparent hover:bg-white/5 rounded-2xl transition-all cursor-pointer group relative">
                                 <input type="hidden" name="leg2_departure_id" id="input_leg2_departure"
-                                    value="{{ $defaultArrival->id }}" disabled>
+                                    value="{{ optional($defaultArrival)->id ?? 0 }}" disabled>
 
                                 <div onclick="openDestinationModal('leg2_departure')"
                                     class="w-full flex flex-col justify-center">
@@ -395,11 +395,11 @@
                                     <div class="flex flex-col">
                                         <span
                                             class="text-2xl md:text-3xl font-extrabold text-white tracking-tight truncate"
-                                            id="iata_leg2_departure">{{ $defaultArrival->iata_code }}</span>
+                                            id="iata_leg2_departure">{{ optional($defaultArrival)->iata_code ?? '-' }}</span>
                                         <span class="text-xs md:text-sm font-bold text-white mt-0.5 truncate"
-                                            id="city_leg2_departure">{{ $defaultArrival->city_name }}</span>
+                                            id="city_leg2_departure">{{ optional($defaultArrival)->city_name ?? '-' }}</span>
                                         <span class="text-xs text-white/50 font-medium line-clamp-1"
-                                            id="name_leg2_departure">{{ $defaultArrival->airport_name }}</span>
+                                            id="name_leg2_departure">{{ optional($defaultArrival)->airport_name ?? '-' }}</span>
                                     </div>
                                 </div>
                             </div>
@@ -417,7 +417,7 @@
                             <div
                                 class="flex flex-col justify-center p-4 bg-transparent hover:bg-white/5 rounded-2xl transition-all cursor-pointer group relative">
                                 <input type="hidden" name="leg2_arrival_id" id="input_leg2_arrival"
-                                    value="{{ $defaultDeparture->id }}" disabled>
+                                    value="{{ optional($defaultDeparture)->id ?? 0 }}" disabled>
 
                                 <div onclick="openDestinationModal('leg2_arrival')"
                                     class="w-full flex flex-col justify-center items-end text-right">
@@ -426,11 +426,11 @@
                                         (Rute 2)</label>
                                     <div class="flex flex-col items-end">
                                         <span class="text-2xl md:text-3xl font-extrabold text-white tracking-tight"
-                                            id="iata_leg2_arrival">{{ $defaultDeparture->iata_code }}</span>
+                                            id="iata_leg2_arrival">{{ optional($defaultDeparture)->iata_code ?? '-' }}</span>
                                         <span class="text-xs md:text-sm font-bold text-white mt-0.5"
-                                            id="city_leg2_arrival">{{ $defaultDeparture->city_name }}</span>
+                                            id="city_leg2_arrival">{{ optional($defaultDeparture)->city_name ?? '-' }}</span>
                                         <span class="text-xs text-white/50 font-medium line-clamp-1 text-right"
-                                            id="name_leg2_arrival">{{ $defaultDeparture->airport_name }}</span>
+                                            id="name_leg2_arrival">{{ optional($defaultDeparture)->airport_name ?? '-' }}</span>
                                     </div>
                                 </div>
                             </div>
