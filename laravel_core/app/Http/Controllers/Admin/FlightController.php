@@ -68,6 +68,11 @@ class FlightController extends Controller
         // 🌟 AKHIR BLOK FITUR SEARCH & FILTER 🌟
         // ==========================================
 
+        // E. Filter status master data (Aktif / Nonaktif / Arsip) (P1-11)
+        if ($request->filled('filter_status')) {
+            $query->where('status', $request->filter_status);
+        }
+
         // 4. Eksekusi query dengan Pagination (SANGAT PENTING UNTUK DATA BESAR)
         // Menggantikan $query->get(); menjadi paginate(25) untuk membagi 25 data per halaman
         $flights = $query->paginate(25);
@@ -230,5 +235,51 @@ class FlightController extends Controller
 
         $flight->delete();
         return back()->with('success', 'Jadwal penerbangan berhasil dihapus!');
+    }
+
+    /**
+     * Menonaktifkan jadwal penerbangan (tidak dapat dipesan, tetap tersimpan).
+     */
+    public function nonaktifkan($id)
+    {
+        $flight = Flight::findOrFail($id);
+        $flight->update(['status' => Flight::STATUS_INACTIVE, 'is_available' => false]);
+
+        return back()->with('success', 'Jadwal penerbangan '.$flight->flight_number.' telah dinonaktifkan.');
+    }
+
+    /**
+     * Mengarsipkan jadwal penerbangan (referensi histori tetap utuh).
+     */
+    public function arsipkan($id)
+    {
+        $flight = Flight::findOrFail($id);
+        $flight->update(['status' => Flight::STATUS_ARCHIVED, 'is_available' => false]);
+
+        return back()->with('success', 'Jadwal penerbangan '.$flight->flight_number.' telah diarsipkan.');
+    }
+
+    /**
+     * Memulihkan jadwal penerbangan ke status aktif.
+     */
+    public function pulihkan($id)
+    {
+        $flight = Flight::findOrFail($id);
+        $flight->update(['status' => Flight::STATUS_ACTIVE, 'is_available' => true]);
+
+        return back()->with('success', 'Jadwal penerbangan '.$flight->flight_number.' telah dipulihkan.');
+    }
+
+    /**
+     * Jumlah booking dan seat hold yang terkait dengan penerbangan ini.
+     */
+    public function dependencyCount($id)
+    {
+        $flight = Flight::findOrFail($id);
+        return response()->json([
+            'bookings' => $flight->bookings()->count(),
+            'return_bookings' => $flight->returnBookings()->count(),
+            'active_holds' => $flight->seatHolds()->active()->count(),
+        ]);
     }
 }

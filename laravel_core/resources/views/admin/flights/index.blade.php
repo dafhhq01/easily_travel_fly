@@ -236,8 +236,21 @@
                         class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold outline-none focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition appearance-none cursor-pointer">
                         <option value="">Semua Kelas</option>
                         <option value="Ekonomi" {{ request('filter_class') == 'Ekonomi' ? 'selected' : '' }}>Ekonomi</option>
-                        <option value="Business" {{ request('filter_class') == 'Business' ? 'selected' : '' }}>Bisnis</option>
+                        <option value="Bisnis" {{ request('filter_class') == 'Bisnis' ? 'selected' : '' }}>Bisnis</option>
+                        <option value="Business" {{ request('filter_class') == 'Business' ? 'selected' : '' }}>Business</option>
                         <option value="First Class" {{ request('filter_class') == 'First Class' ? 'selected' : '' }}>First Class</option>
+                    </select>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-3.5 pointer-events-none"></i>
+                </div>
+
+                <!-- 4. Filter Status Master Data (Aktif / Nonaktif / Arsip) -->
+                <div class="relative flex items-center">
+                    <select name="filter_status"
+                        class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold outline-none focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition appearance-none cursor-pointer">
+                        <option value="">Semua Status</option>
+                        <option value="active" {{ request('filter_status') == 'active' ? 'selected' : '' }}>Aktif</option>
+                        <option value="inactive" {{ request('filter_status') == 'inactive' ? 'selected' : '' }}>Nonaktif</option>
+                        <option value="archived" {{ request('filter_status') == 'archived' ? 'selected' : '' }}>Arsip</option>
                     </select>
                     <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-3.5 pointer-events-none"></i>
                 </div>
@@ -256,7 +269,7 @@
                     </button>
                     
                     <!-- Tombol Reset (Hanya muncul jika ada filter yang aktif) -->
-                    @if(request()->hasAny(['search', 'filter_airline', 'filter_class', 'filter_date']))
+                    @if(request()->hasAny(['search', 'filter_airline', 'filter_class', 'filter_status', 'filter_date']))
                         <a href="{{ route('admin.flights.index', ['tab' => $tab]) }}" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs p-2 rounded-xl transition active:scale-95 flex items-center justify-center cursor-pointer" title="Reset Filter">
                             <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                         </a>
@@ -272,6 +285,8 @@
                             <th class="py-4 px-6">Rute Penerbangan</th>
                             <th class="py-4 px-6">Jadwal Operasional (WIB)</th>
                             <th class="py-4 px-6">Kelas</th>
+                            <th class="py-4 px-6">Status</th>
+                            <th class="py-4 px-6 text-center">Dependensi</th>
                             <th class="py-4 px-6">Harga Bersih</th>
                             <th class="py-4 px-6 text-center">Aksi</th>
                         </tr>
@@ -315,30 +330,82 @@
                                         {{ $f->class }}
                                     </span>
                                 </td>
+                                <td class="py-4 px-6">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider
+                                        {{ $f->status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : ($f->status === 'inactive' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-700 border-slate-200') }}">
+                                        {{ ucfirst($f->status) }}
+                                    </span>
+                                </td>
+                                <td class="py-4 px-6 text-center">
+                                    <?php
+                                    $depCount = $f->bookings()->count() + $f->returnBookings()->count();
+                                    $holdCount = $f->seatHolds()->active()->count();
+                                    $locked = $f->isLockedByBookings();
+                                    ?>
+                                    <span class="font-mono text-slate-500">{{ $depCount }}</span>
+                                    <span class="text-[9px] text-slate-400 block">booking / {{ $holdCount }} hold</span>
+                                </td>
                                 <td class="py-4 px-6 font-extrabold text-slate-900 text-sm tracking-tight">
                                     <span class="text-slate-400 text-xs font-normal mr-0.5">IDR</span>{{ number_format($f->price, 0, ',', '.') }}
                                 </td>
                                 <td class="py-4 px-6 text-center">
-                                    <div class="flex items-center justify-center gap-1.5">
-                                        <button type="button" 
-                                            onclick="duplicateFlight('{{ $f->airline_id }}', '{{ str_replace('\'', '', $f->flight_number) }}', '{{ $f->class }}', '{{ $f->price }}', '{{ $f->departure_airport_id }}', '{{ $f->arrival_airport_id }}', '{{ str_replace('\'', '', $f->airplane_name) }}', '{{ $f->available_seats }}')"
-                                            class="inline-flex items-center bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-500 text-slate-700 hover:text-emerald-700 text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition active:scale-95 shadow-xs cursor-pointer" title="Duplikat ke form atas">
+                                    <div class="flex items-center justify-center gap-1">
+                                        <button type="button"
+                                            data-action="duplicate"
+                                            data-id="{{ $f->id }}"
+                                            data-airline="{{ $f->airline_id }}"
+                                            data-number="{{ $f->flight_number }}"
+                                            data-class="{{ $f->class }}"
+                                            data-price="{{ $f->price }}"
+                                            data-dep="{{ $f->departure_airport_id }}"
+                                            data-arr="{{ $f->arrival_airport_id }}"
+                                            data-plane="{{ $f->airplane_name }}"
+                                            data-seats="{{ $f->available_seats }}"
+                                            class="inline-flex items-center bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-500 text-slate-700 hover:text-emerald-700 text-[10px] font-bold px-2.5 py-1.5 rounded-xl transition active:scale-95 shadow-xs cursor-pointer" title="Duplikat ke form atas">
                                             <i data-lucide="copy" class="w-3 h-3"></i>
                                         </button>
 
                                         <a href="{{ route('admin.flights.edit', $f->id) }}"
-                                            class="inline-flex items-center bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-bold px-3 py-1.5 rounded-xl transition active:scale-95 shadow-xs">
+                                            class="inline-flex items-center bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-[10px] font-bold px-3 py-1.5 rounded-xl transition active:scale-95 shadow-xs" title="Edit">
                                             Edit
                                         </a>
-                                        
-                                        <form id="delete-form-{{ $f->id }}" action="{{ route('admin.flights.destroy', $f->id) }}" method="POST">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="button" onclick="openDeleteModal({{ $f->id }}, '{{ $f->flight_number }}')"
-                                                class="inline-flex items-center bg-white hover:bg-red-500 border border-slate-200 hover:border-red-500 text-slate-700 hover:text-white text-[11px] font-bold px-3 py-1.5 rounded-xl transition-all duration-200 active:scale-95 shadow-xs cursor-pointer">
-                                                Hapus
+
+                                        @if(!$locked)
+                                            @if($f->status === 'archived' || $f->status === 'inactive')
+                                                <form action="{{ route('admin.flights.pulihkan', $f->id) }}" method="POST" style="display:inline">
+                                                    @csrf
+                                                    <button type="button" data-action="pulihkan" data-id="{{ $f->id }}"
+                                                        class="inline-flex items-center bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[10px] font-bold px-2.5 py-1 rounded-xl transition active:scale-95 shadow-xs" title="Pulihkan">
+                                                        <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <form action="{{ route('admin.flights.nonaktifkan', $f->id) }}" method="POST" style="display:inline">
+                                                    @csrf
+                                                    <button type="button" data-action="nonaktifkan" data-id="{{ $f->id }}"
+                                                        class="inline-flex items-center bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[10px] font-bold px-2.5 py-1 rounded-xl transition active:scale-95 shadow-xs" title="Nonaktifkan">
+                                                        <i data-lucide="pause" class="w-3 h-3"></i>
+                                                    </button>
+                                                </form>
+                                                <form action="{{ route('admin.flights.arsipkan', $f->id) }}" method="POST" style="display:inline">
+                                                    @csrf
+                                                    <button type="button" data-action="arsipkan" data-id="{{ $f->id }}"
+                                                        class="inline-flex items-center bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-700 text-[10px] font-bold px-2.5 py-1 rounded-xl transition active:scale-95 shadow-xs" title="Arsipkan">
+                                                        <i data-lucide="archive" class="w-3 h-3"></i>
+                                                    </button>
+                                                </form>
+                                            @endif
+
+                                            <button type="button" data-action="hapus" data-id="{{ $f->id }}" data-name="{{ $f->flight_number }}"
+                                                class="inline-flex items-center bg-white hover:bg-red-500 border border-slate-200 hover:border-red-500 text-slate-700 hover:text-white text-[10px] font-bold px-2.5 py-1 rounded-xl transition-all duration-200 active:scale-95 shadow-xs cursor-pointer" title="Hapus">
+                                                <i data-lucide="trash-2" class="w-3 h-3"></i>
                                             </button>
-                                        </form>
+                                        @else
+                                            <button type="button" disabled
+                                                class="inline-flex items-center bg-slate-100 border border-slate-200 text-slate-400 text-[10px] font-bold px-2.5 py-1 rounded-xl" title="Terkunci (memiliki booking/hold aktif)">
+                                                <i data-lucide="lock" class="w-3 h-3"></i>
+                                            </button>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
@@ -346,7 +413,7 @@
                         
                         @if(count($flights) == 0)
                             <tr>
-                                <td colspan="6" class="text-center py-12 text-slate-400 font-semibold">
+                                <td colspan="8" class="text-center py-12 text-slate-400 font-semibold">
                                     <div class="flex flex-col items-center justify-center gap-2">
                                         <i data-lucide="package-open" class="w-6 h-6 text-slate-300"></i>
                                         <span>Belum ada manifest penerbangan pada kategori ini.</span>
@@ -400,21 +467,53 @@
 
         let activeFormId = null;
 
-        // FUNGSI DUPLIKAT KE FORM ATAS (SOLUSI 1)
-        function duplicateFlight(airlineId, flightNumber, flightClass, price, depAirport, arrAirport, airplaneName, seats) {
+        // Tombol aksi menggunakan data-* attribute (hindari interpolasi string ke JavaScript).
+        document.querySelectorAll('button[data-action]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var action = btn.getAttribute('data-action');
+                var id = btn.getAttribute('data-id');
+                var name = btn.getAttribute('data-name') || '';
+                var form = btn.closest('form');
+
+                if (action === 'duplicate') {
+                    duplicateFlightFromButton(btn);
+                    return;
+                }
+
+                if (action === 'hapus') {
+                    activeFormId = 'delete-form-' + id;
+                    document.getElementById('modalFlightNumber').innerText = name;
+                    var modal = document.getElementById('deleteModal');
+                    modal.classList.remove('hidden');
+                    setTimeout(function () {
+                        modal.querySelector('.transform').classList.remove('scale-95');
+                        modal.querySelector('.transform').classList.add('scale-100');
+                    }, 10);
+                    return;
+                }
+
+                // Nonaktifkan / Arsipkan / Pulihkan: submit form terkait
+                if (form) {
+                    form.submit();
+                }
+            });
+        });
+
+        // FUNGSI DUPLIKAT KE FORM ATAS (membaca data dari data-* attribute)
+        function duplicateFlightFromButton(btn) {
             // 1. Scroll mulus ke atas
             window.scrollTo({ top: 0, behavior: 'smooth' });
 
-            // 2. Isi nilai ke form
-            document.querySelector('select[name="airline_id"]').value = airlineId;
-            document.querySelector('input[name="flight_number"]').value = flightNumber;
-            document.querySelector('select[name="class"]').value = flightClass;
-            document.querySelector('input[name="price"]').value = price;
-            document.querySelector('select[name="departure_airport_id"]').value = depAirport;
-            document.querySelector('select[name="arrival_airport_id"]').value = arrAirport;
-            document.querySelector('input[name="airplane_name"]').value = airplaneName;
-            document.querySelector('input[name="available_seats"]').value = seats;
-            
+            // 2. Isi nilai ke form dari data-* attribute
+            document.querySelector('select[name="airline_id"]').value = btn.getAttribute('data-airline');
+            document.querySelector('input[name="flight_number"]').value = btn.getAttribute('data-number');
+            document.querySelector('select[name="class"]').value = btn.getAttribute('data-class');
+            document.querySelector('input[name="price"]').value = btn.getAttribute('data-price');
+            document.querySelector('select[name="departure_airport_id"]').value = btn.getAttribute('data-dep');
+            document.querySelector('select[name="arrival_airport_id"]').value = btn.getAttribute('data-arr');
+            document.querySelector('input[name="airplane_name"]').value = btn.getAttribute('data-plane');
+            document.querySelector('input[name="available_seats"]').value = btn.getAttribute('data-seats');
+
             // 3. Reset ulangi hari ke 1 dan kosongkan tanggal agar admin mengisi jadwal baru
             document.querySelector('input[name="repeat_days"]').value = 1;
             document.querySelector('input[name="departure_time"]').value = '';
@@ -427,18 +526,6 @@
             setTimeout(() => {
                 formCard.classList.remove('ring-4', 'ring-emerald-400/50', 'bg-emerald-50/10');
             }, 1500);
-        }
-
-        function openDeleteModal(id, flightNumber) {
-            activeFormId = 'delete-form-' + id;
-            document.getElementById('modalFlightNumber').innerText = flightNumber;
-            
-            const modal = document.getElementById('deleteModal');
-            modal.classList.remove('hidden');
-            setTimeout(() => {
-                modal.querySelector('.transform').classList.remove('scale-95');
-                modal.querySelector('.transform').classList.add('scale-100');
-            }, 10);
         }
 
         function closeDeleteModal() {

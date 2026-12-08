@@ -79,24 +79,38 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/order/{id}/upload-ticket', [DashboardController::class, 'uploadTicket'])->name('order.upload-ticket');
     // Tempat kodingan CRUD Master Data kamu nanti...
 
-    // ROUTE BARU FASE 6: CRUD AIRLINES
+    // ROUTE BARU FASE 6: CRUD AIRLINES (+ lifecycle P1-11)
     Route::get('/airlines', [AirlineController::class, 'index'])->name('airlines.index');
     Route::post('/airlines/store', [AirlineController::class, 'store'])->name('airlines.store');
+    Route::get('/airlines/{id}/edit', [AirlineController::class, 'edit'])->name('airlines.edit');
+    Route::put('/airlines/{id}', [AirlineController::class, 'update'])->name('airlines.update');
+    Route::post('/airlines/{id}/nonaktifkan', [AirlineController::class, 'nonaktifkan'])->name('airlines.nonaktifkan');
+    Route::post('/airlines/{id}/arsipkan', [AirlineController::class, 'arsipkan'])->name('airlines.arsipkan');
+    Route::post('/airlines/{id}/pulihkan', [AirlineController::class, 'pulihkan'])->name('airlines.pulihkan');
+    Route::get('/airlines/{id}/dependency-count', [AirlineController::class, 'dependencyCount'])->name('airlines.dependency-count');
     Route::delete('/airlines/{id}', [AirlineController::class, 'destroy'])->name('airlines.destroy');
 
-    // ROUTE BARU FASE 6: CRUD AIRPORTS
+    // ROUTE BARU FASE 6: CRUD AIRPORTS (+ lifecycle P1-11)
     Route::get('/airports', [AirportController::class, 'index'])->name('airports.index');
     Route::post('/airports/store', [AirportController::class, 'store'])->name('airports.store');
+    Route::get('/airports/{id}/edit', [AirportController::class, 'edit'])->name('airports.edit');
+    Route::put('/airports/{id}', [AirportController::class, 'update'])->name('airports.update');
+    Route::post('/airports/{id}/nonaktifkan', [AirportController::class, 'nonaktifkan'])->name('airports.nonaktifkan');
+    Route::post('/airports/{id}/arsipkan', [AirportController::class, 'arsipkan'])->name('airports.arsipkan');
+    Route::post('/airports/{id}/pulihkan', [AirportController::class, 'pulihkan'])->name('airports.pulihkan');
+    Route::get('/airports/{id}/dependency-count', [AirportController::class, 'dependencyCount'])->name('airports.dependency-count');
     Route::delete('/airports/{id}', [AirportController::class, 'destroy'])->name('airports.destroy');
 
-    // ROUTE FASE 6: CRUD FLIGHTS (UBAH MENJADI AdminFlightController)
+    // ROUTE FASE 6: CRUD FLIGHTS (AdminFlightController) + lifecycle P1-11
     Route::get('/flights', [AdminFlightController::class, 'index'])->name('flights.index');
     Route::post('/flights/store', [AdminFlightController::class, 'store'])->name('flights.store');
-    Route::delete('/flights/{id}', [AdminFlightController::class, 'destroy'])->name('flights.destroy');
-
-    // ROUTE FASE 6 TAMBAHAN: EDIT & UPDATE TIKET
     Route::get('/flights/{id}/edit', [AdminFlightController::class, 'edit'])->name('flights.edit');
     Route::put('/flights/{id}', [AdminFlightController::class, 'update'])->name('flights.update');
+    Route::post('/flights/{id}/nonaktifkan', [AdminFlightController::class, 'nonaktifkan'])->name('flights.nonaktifkan');
+    Route::post('/flights/{id}/arsipkan', [AdminFlightController::class, 'arsipkan'])->name('flights.arsipkan');
+    Route::post('/flights/{id}/pulihkan', [AdminFlightController::class, 'pulihkan'])->name('flights.pulihkan');
+    Route::get('/flights/{id}/dependency-count', [AdminFlightController::class, 'dependencyCount'])->name('flights.dependency-count');
+    Route::delete('/flights/{id}', [AdminFlightController::class, 'destroy'])->name('flights.destroy');
 });
 
 
