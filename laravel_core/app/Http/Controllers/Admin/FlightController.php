@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreFlightRequest;
+use App\Http\Requests\UpdateFlightRequest;
 use App\Models\Flight;
 use App\Models\Airline;
 use App\Models\Airport;
@@ -79,48 +81,61 @@ class FlightController extends Controller
         return view('admin.flights.index', compact('flights', 'airlines', 'airports', 'tab'));
     }
 
-    public function store(Request $request)
+    public function store(StoreFlightRequest $request)
     {
-        $validated = $request->validate([
-            'airline_id'           => 'required|exists:airlines,id',
-            'departure_airport_id' => 'required|exists:airports,id',
-            'arrival_airport_id'   => 'required|exists:airports,id',
-            'flight_number'        => 'required|string|max:20',
-            'airplane_name'        => 'required|string|max:50',
-            'available_seats'      => 'required|integer|min:0',
-            'departure_time'       => 'required|date',
-            'arrival_time'         => 'required|date|after:departure_time',
-            'class'                => 'required|string',
-            'price'                => 'required|numeric|min:0',
-            'status'               => 'nullable|in:active,inactive,archived',
-            'repeat_days'          => 'nullable|integer|min:1|max:60',
-        ], [
-            'arrival_time.after' => 'Waktu Tiba tidak logis! Jam atau tanggal tiba harus lebih akhir daripada Waktu Berangkat (periksa kembali AM/PM atau format jam 24-jam Anda).',
-            'price.numeric'      => 'Harga tiket hanya boleh berupa angka tanpa simbol titik atau koma (Contoh benar: 1250000).',
-        ]);
+        $validated = $request->validated();
+        $idempotencyKey = $validated['idempotency_key'] ?? null;
 
-        // Bandara asal dan tujuan harus berbeda
+        // Idempotency: jika kunci idempotensi untuk batch ini sudah dipakai
+        // sebelumnya, jangan membuat duplikasi jadwal (submit ulang aman).
+        if ($idempotencyKey && Flight::where('idempotency_key', 'like', $idempotencyKey.'%')->exists()) {
+            return back()->with('success', 'Jadwal batch ini sudah terbit sebelumnya (idempotensi).');
+        }
+
+        // Bandara asal dan tujuan harus berbeda.
         if ($validated['departure_airport_id'] === $validated['arrival_airport_id']) {
             return back()->withErrors(['arrival_airport_id' => 'Bandara tujuan harus berbeda dari bandara keberangkatan.'])->withInput();
         }
 
         $status = $validated['status'] ?? Flight::STATUS_ACTIVE;
-
-        // Ambil angka pengulangan hari (Default: 1 hari)
         $repeatDays = (int) ($validated['repeat_days'] ?? 1);
+        $baseDep = \Carbon\Carbon::parse($validated['departure_time']);
+        $baseArr = \Carbon\Carbon::parse($validated['arrival_time']);
+        $flightNumber = strtoupper(trim($validated['flight_number']));
 
-        // Hapus repeat_days dari array agar tidak menyebabkan error Mass Assignment SQL
-        unset($validated['repeat_days'], $validated['status']);
+        // Validasi seluruh batch di awal: duplikasi dalam batch dan terhadap
+        // kombinasi rute + nomor + waktu + kelas yang sudah ada di database.
+        for ($i = 0; $i < $repeatDays; $i++) {
+            $dep = $baseDep->copy()->addDays($i);
+            $arr = $baseArr->copy()->addDays($i);
+            $batchKey = $validated['departure_airport_id'].'|'.$validated['arrival_airport_id'].'|'.$flightNumber.'|'.$dep->format('Y-m-d H:i:s').'|'.$validated['class'];
 
-        // Buat jadwal massal secara transaksional (P1-12: tidak tersimpan sebagian)
-        return DB::transaction(function () use ($validated, $status, $repeatDays, $request) {
+            if (Flight::where('departure_airport_id', $validated['departure_airport_id'])
+                ->where('arrival_airport_id', $validated['arrival_airport_id'])
+                ->where('flight_number', $flightNumber)
+                ->where('departure_time', $dep->format('Y-m-d H:i:s'))
+                ->where('class', $validated['class'])
+                ->exists()) {
+                return back()->withErrors([
+                    'flight_number' => "Jadwal sudah ada untuk kombinasi rute, nomor penerbangan, waktu, dan kelas yang sama (hari ke-".($i+1).").",
+                ])->withInput();
+            }
+        }
+
+        unset($validated['repeat_days'], $validated['idempotency_key'], $validated['status']);
+
+        // Buat jadwal massal secara atomik dalam satu transaksi (P1-12).
+        return DB::transaction(function () use ($validated, $status, $repeatDays, $baseDep, $baseArr, $flightNumber, $idempotencyKey) {
             $created = 0;
             for ($i = 0; $i < $repeatDays; $i++) {
                 $flightData = $validated;
+                $flightData['flight_number'] = $flightNumber;
                 $flightData['status'] = $status;
-
-                $flightData['departure_time'] = \Carbon\Carbon::parse($request->departure_time)->addDays($i);
-                $flightData['arrival_time']   = \Carbon\Carbon::parse($request->arrival_time)->addDays($i);
+                $flightData['departure_time'] = $baseDep->copy()->addDays($i);
+                $flightData['arrival_time']   = $baseArr->copy()->addDays($i);
+                if ($idempotencyKey) {
+                    $flightData['idempotency_key'] = $idempotencyKey.'-'.$i;
+                }
 
                 Flight::create($flightData);
                 $created++;
@@ -145,53 +160,29 @@ class FlightController extends Controller
     /**
      * Memproses pembaruan data jadwal & harga ke database.
      *
+     * Hanya data yang telah divalidasi (UpdateFlightRequest) yang disimpan;
+     * $request->all() tidak lagi digunakan langsung (P1-6).
+     *
      * Flight yang sudah memiliki booking/hold tidak boleh diubah atribut
      * perjalanannya (rute, maskapai, kelas, waktu, kapasitas di bawah terpesan)
-     * melalui CRUD admin biasa (P0-8).
+     * melalui CRUD admin biasa (P0-8 & P1-6).
      */
-    public function update(Request $request, $id)
+    public function update(UpdateFlightRequest $request, $id)
     {
         $flight = Flight::findOrFail($id);
 
+        $validated = $request->validated();
         $locked = $flight->isLockedByBookings();
 
-        $rules = [
-            'airline_id'           => 'required|exists:airlines,id',
-            'departure_airport_id' => 'required|exists:airports,id',
-            'arrival_airport_id'   => 'required|exists:airports,id',
-            'flight_number'        => 'required|string|max:20',
-            'airplane_name'        => 'required|string|max:50',
-            'available_seats'      => 'required|integer|min:0',
-            'departure_time'       => 'required|date',
-            'arrival_time'         => 'required|date|after:departure_time',
-            'class'                => 'required|string',
-            'price'                => 'required|numeric|min:0',
-        ];
-
         if ($locked) {
-            // Jika terkena booking/hold, atribut perjalanan tidak boleh berubah.
-            $rules['departure_airport_id'] = 'sometimes';
-            $rules['arrival_airport_id']   = 'sometimes';
-            $rules['flight_number']        = 'sometimes';
-            $rules['class']                = 'sometimes';
-            $rules['departure_time']       = 'sometimes';
-            $rules['arrival_time']         = 'sometimes';
-            $rules['airline_id']           = 'sometimes';
-        }
+            // Bandara asal dan tujuan harus berbeda (berdasarkan nilai yang
+            // akan disimpan, fallback ke data flight saat ini).
+            $depId = $validated['departure_airport_id'] ?? $flight->departure_airport_id;
+            $arrId = $validated['arrival_airport_id'] ?? $flight->arrival_airport_id;
+            if ($depId === $arrId) {
+                return back()->withErrors(['arrival_airport_id' => 'Bandara tujuan harus berbeda dari bandara keberangkatan.'])->withInput();
+            }
 
-        $validated = $request->validate($rules, [
-            'arrival_time.after' => 'Waktu Tiba tidak logis.',
-            'price.numeric'      => 'Harga tiket hanya boleh berupa angka.',
-        ]);
-
-        // Bandara asal dan tujuan harus berbeda
-        $depId = $validated['departure_airport_id'] ?? $flight->departure_airport_id;
-        $arrId = $validated['arrival_airport_id'] ?? $flight->arrival_airport_id;
-        if ($depId === $arrId) {
-            return back()->withErrors(['arrival_airport_id' => 'Bandara tujuan harus berbeda dari bandara keberangkatan.'])->withInput();
-        }
-
-        if ($locked) {
             // Hitung kursi yang sudah terpesan (booking + hold aktif)
             $bookedSeats = (int) $flight->bookings()->sum('total_passengers')
                 + (int) $flight->seatHolds()->active()->sum('seats_held');
@@ -203,17 +194,19 @@ class FlightController extends Controller
                 ])->withInput();
             }
 
-            // Blokir perubahan atribut perjalanan kecuali harga dan ketersediaan umum
+            // Blokir perubahan atribut perjalanan kecuali harga dan
+            // ketersediaan umum (P0-8 / P1-6).
             $journeyFields = ['airline_id', 'departure_airport_id', 'arrival_airport_id', 'flight_number', 'class', 'departure_time', 'arrival_time'];
             foreach ($journeyFields as $field) {
-                if (array_key_exists($field, $validated) && $validated[$field] != $flight->{$field}) {
+                if (array_key_exists($field, $validated) && (string) $validated[$field] != (string) $flight->{$field}) {
                     return back()->withErrors([
                         $field => 'Atribut perjalanan tidak dapat diubah pada penerbangan yang sudah memiliki booking atau hold aktif.',
                     ])->withInput();
                 }
             }
 
-            // Hanya izinkan ubah price, available_seats (di atas terpesan), is_available, airplane_name, status
+            // Hanya izinkan ubah price, available_seats (di atas terpesan),
+            // is_available, airplane_name, status.
             $allowedUpdateFields = ['price', 'available_seats', 'is_available', 'airplane_name', 'status', 'luggage_capacity'];
             $updateData = array_intersect_key($validated, array_flip($allowedUpdateFields));
         } else {
