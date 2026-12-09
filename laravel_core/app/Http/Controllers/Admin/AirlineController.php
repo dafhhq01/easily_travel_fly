@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreAirlineRequest;
+use App\Http\Requests\UpdateAirlineRequest;
 use App\Models\Airline;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -40,13 +42,9 @@ class AirlineController extends Controller
     /**
      * Menyimpan maskapai baru beserta logo-nya.
      */
-    public function store(Request $request)
+    public function store(StoreAirlineRequest $request)
     {
-        $validated = $request->validate([
-            'name'      => 'required|string|max:255',
-            'iata_code' => 'required|string|max:5|unique:airlines,iata_code',
-            'logo'      => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
-        ]);
+        $validated = $request->validated();
 
         if ($request->hasFile('logo')) {
             $path = $request->file('logo')->store('logos', 'public');
@@ -70,15 +68,11 @@ class AirlineController extends Controller
     /**
      * Memperbarui maskapai (P1-11).
      */
-    public function update(Request $request, $id)
+    public function update(UpdateAirlineRequest $request, $id)
     {
         $airline = Airline::findOrFail($id);
 
-        $validated = $request->validate([
-            'name'      => 'required|string|max:255',
-            'iata_code' => ['required', 'string', 'max:5', Rule::unique('airlines')->ignore($airline->id)],
-            'logo'      => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
-        ]);
+        $validated = $request->validated();
 
         if ($request->hasFile('logo')) {
             if ($airline->logo_path) {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Flight;
 use App\Models\PaymentAttempt;
+use App\Http\Requests\CheckoutFormRequest;
 use App\Http\Requests\StoreBookingRequest;
 use App\Services\BookingService;
 use App\Services\DokuService;
@@ -92,25 +93,16 @@ class BookingController extends Controller
     /**
      * Menampilkan Form Input Data Penumpang & Pemesan
      */
-    public function checkoutForm(Request $request)
+    public function checkoutForm(CheckoutFormRequest $request)
     {
-        $flightId = $request->query('flight_id');
-        $returnFlightId = $request->query('return_flight_id');
+        $validated = $request->validated();
 
-        $totalPassengers = (int) $request->query('total_passengers', 1);
-        if ($totalPassengers < 1) {
-            $totalPassengers = 1;
-        }
-        $tripType = $request->query('trip_type', 'one_way');
-
-        // multi_city tidak didukung; tolak secara eksplisit agar konsisten
-        // dengan validasi di StoreBookingRequest.
-        if ($tripType === 'multi_city') {
-            abort(403, 'Jenis perjalanan multi_city saat ini belum didukung.');
-        }
-
-        $hasInsurance = $request->query('insurance', 0);
-        $hasBaggage = $request->query('baggage', 0);
+        $flightId = $validated['flight_id'];
+        $returnFlightId = $validated['return_flight_id'] ?? null;
+        $totalPassengers = $validated['total_passengers'];
+        $tripType = $validated['trip_type'];
+        $hasInsurance = $validated['insurance'] ?? 0;
+        $hasBaggage = $validated['baggage'] ?? 0;
 
         // Load data tiket keberangkatan
         $flight = Flight::with(['airline', 'departureAirport', 'arrivalAirport'])->findOrFail($flightId);

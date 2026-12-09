@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Flight;
 use App\Models\Airport;
 use App\Models\Airline;
+use App\Http\Requests\SearchFlightRequest;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 
@@ -73,63 +74,31 @@ class FlightController extends Controller
         ));
     }
 
-    public function search(Request $request)
+    public function search(SearchFlightRequest $request)
     {
+        $validated = $request->validated();
+
         // 1. Cek apakah ini tahap memilih tiket pulang
-        $isReturnFlight = $request->has('outbound_id') && $request->outbound_id != null;
+        $isReturnFlight = $request->has('outbound_id') && $validated['outbound_id'] != null;
 
-        // --- SOLUSI ANTI-KETAHAN (AUTO-CORRECT TANGGAL SEBELUM VALIDASI) ---
-        // Jika user di Tahap 1 mengklik tanggal berangkat (misal tgl 16) yang melewati tanggal pulang awal (tgl 15),
-        // otomatis samakan/undurkan tanggal pulangnya di memori request agar validasi Laravel tidak melempar balik.
-        if (!$isReturnFlight && $request->filled('return_date') && $request->return_date < $request->departure_date) {
-            $request->merge(['return_date' => $request->departure_date]);
-        }
-
-        // Jika sedang di Tahap 2 (pilih pulang), pastikan return_date selalu sinkron dengan tanggal yang diklik di slider
-        if ($isReturnFlight && $request->filled('departure_date')) {
-            $request->merge(['return_date' => $request->departure_date]);
-        }
-        // --------------------------------------------------------------------
-
-        // 2. Validasi dari Laravel (Sekarang dijamin tidak akan gagal karena sudah dikoreksi di atas)
-        $request->validate([
-            'departure_airport_id' => 'required|integer',
-            'arrival_airport_id'   => 'required|integer',
-            'departure_date'       => 'required|date',
-            'trip_type'            => 'required|in:one_way,round_trip,multi_city',
-            'return_date'          => $isReturnFlight
-                ? 'nullable|date'
-                : 'nullable|required_if:trip_type,round_trip|date|after_or_equal:departure_date',
-
-            'leg2_departure_id'    => 'nullable|required_if:trip_type,multi_city|exists:airports,id',
-            'leg2_arrival_id'      => 'nullable|required_if:trip_type,multi_city|exists:airports,id|different:leg2_departure_id',
-            'leg2_date'            => 'nullable|required_if:trip_type,multi_city|date|after_or_equal:departure_date',
-            'adults'               => 'required|integer|min:1',
-            'children'             => 'required|integer|min:0',
-            'infants'              => 'required|integer|min:0',
-            'flight_class'         => 'required|string',
-            'promo_code'           => 'nullable|string',
-            'outbound_id'          => 'nullable|integer'
-        ]);
-
-        $activeDate = $request->get('date', $request->departure_date);
+        $activeDate = $request->get('date', $validated['departure_date']);
         $now = Carbon::now('Asia/Jakarta');
 
         $referenceDateTime = $activeDate === $now->format('Y-m-d')
             ? $now
             : Carbon::parse($activeDate)->startOfDay();
 
-        $departureAirport = Airport::findOrFail($request->departure_airport_id);
-        $arrivalAirport   = Airport::findOrFail($request->arrival_airport_id);
+        $departureAirport = Airport::findOrFail($validated['departure_airport_id']);
+        $arrivalAirport   = Airport::findOrFail($validated['arrival_airport_id']);
 
-        $seatsRequired = $request->adults + $request->children;
+        $seatsRequired = $validated['adults'] + $validated['children'];
 
         // Pencarian Utama
         $query = Flight::with('airline')
             ->active()
-            ->where('departure_airport_id', $request->departure_airport_id)
-            ->where('arrival_airport_id', $request->arrival_airport_id)
-            ->where('class', $request->flight_class)
+            ->where('departure_airport_id', $validated['departure_airport_id'])
+            ->where('arrival_airport_id', $validated['arrival_airport_id'])
+            ->where('class', $validated['flight_class'])
             ->where('available_seats', '>=', $seatsRequired)
             ->whereDate('departure_time', $activeDate);
 
@@ -161,10 +130,10 @@ class FlightController extends Controller
             $catalogFlights = Flight::with(['airline', 'departureAirport', 'arrivalAirport'])
                 ->active()
                 ->where('departure_time', '>=', $referenceDateTime)
-                ->where('class', $request->flight_class)
+                ->where('class', $validated['flight_class'])
                 ->where(function ($query) use ($request) {
-                    $query->where('departure_airport_id', '!=', $request->departure_airport_id)
-                        ->orWhere('arrival_airport_id', '!=', $request->arrival_airport_id);
+                    $query->where('departure_airport_id', '!=', $validated['departure_airport_id'])
+                        ->orWhere('arrival_airport_id', '!=', $validated['arrival_airport_id']);
                 })
                 ->orderByRaw("ABS(TIMESTAMPDIFF(MINUTE, ?, departure_time))", [$referenceDateTime])
                 ->take(6)->get();
@@ -172,9 +141,9 @@ class FlightController extends Controller
             $catalogTitle = 'Penerbangan Berikutnya untuk Rute & Kelas Ini';
             $catalogFlights = Flight::with(['airline', 'departureAirport', 'arrivalAirport'])
                 ->active()
-                ->where('departure_airport_id', $request->departure_airport_id)
-                ->where('arrival_airport_id', $request->arrival_airport_id)
-                ->where('class', $request->flight_class)
+                ->where('departure_airport_id', $validated['departure_airport_id'])
+                ->where('arrival_airport_id', $validated['arrival_airport_id'])
+                ->where('class', $validated['flight_class'])
                 ->where('available_seats', '>=', $seatsRequired)
                 ->where('departure_time', '>', $referenceDateTime)
                 ->orderBy('departure_time')
@@ -195,18 +164,18 @@ class FlightController extends Controller
             'departureAirport' => $departureAirport,
             'arrivalAirport'   => $arrivalAirport,
             'departureDate'    => $activeDate,
-            'returnDate'       => $request->return_date,
-            'tripType'         => $request->trip_type,
-            'adults'           => $request->adults,
-            'children'         => $request->children,
-            'infants'          => $request->infants,
-            'flightClass'      => $request->flight_class,
-            'promoCode'        => $request->promo_code,
+            'returnDate'       => $validated['return_date'],
+            'tripType'         => $validated['trip_type'],
+            'adults'           => $validated['adults'],
+            'children'         => $validated['children'],
+            'infants'          => $validated['infants'],
+            'flightClass'      => $validated['flight_class'],
+            'promoCode'        => $validated['promo_code'],
             'dateTabs'         => $dateTabs,
             'catalogFlights'   => $catalogFlights,
             'catalogTitle'     => $catalogTitle,
             'isReturnFlight'   => $isReturnFlight, // Kirim status ke view
-            'outboundId'       => $request->outbound_id // Kirim ID tiket pergi ke view
+            'outboundId'       => $validated['outbound_id'] // Kirim ID tiket pergi ke view
         ]);
     }
 

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreAirportRequest;
+use App\Http\Requests\UpdateAirportRequest;
 use App\Models\Airport;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -37,14 +39,9 @@ class AirportController extends Controller
         return view('admin.airports.index', compact('airports', 'tab'));
     }
 
-    public function store(Request $request)
+    public function store(StoreAirportRequest $request)
     {
-        $validated = $request->validate([
-            'airport_name' => 'required|string|max:255',
-            'iata_code'    => 'required|string|max:5|unique:airports,iata_code',
-            'city_name'    => 'required|string|max:255',
-            'country'      => 'required|string|max:255',
-        ]);
+        $validated = $request->validated();
 
         Airport::create($validated);
 
@@ -57,16 +54,11 @@ class AirportController extends Controller
         return view('admin.airports.edit', compact('airport'));
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdateAirportRequest $request, $id)
     {
         $airport = Airport::findOrFail($id);
 
-        $validated = $request->validate([
-            'airport_name' => 'required|string|max:255',
-            'iata_code'    => ['required', 'string', 'max:5', Rule::unique('airports')->ignore($airport->id)],
-            'city_name'    => 'required|string|max:255',
-            'country'      => 'required|string|max:255',
-        ]);
+        $validated = $request->validated();
 
         $airport->update($validated);
 

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\UploadTicketRequest;
+use App\Http\Requests\UpdateOrderStatusRequest;
 use App\Models\Booking;
 use App\Models\OrderStatusLog;
 use App\Services\DokuService;
@@ -191,26 +193,18 @@ class DashboardController extends Controller
      * hanya bisa berubah melalui webhook provider yang terverifikasi atau
      * aksi pembayaran manual terotorisasi terpisah.
      */
-    public function updateStatus(Request $request, $id, OrderStatusTransitionService $transitionService)
+    public function updateStatus(UpdateOrderStatusRequest $request, $id, OrderStatusTransitionService $transitionService)
     {
-        $request->validate([
-            'order_status' => ['required', Rule::in([
-                OrderStatusTransitionService::FULFILLMENT_AWAITING_TICKET,
-                OrderStatusTransitionService::FULFILLMENT_TICKET_UPLOADED,
-                OrderStatusTransitionService::FULFILLMENT_COMPLETED,
-                OrderStatusTransitionService::FULFILLMENT_CANCELLED,
-            ])],
-            'admin_notes'  => 'nullable|string',
-        ]);
+        $validated = $request->validated();
 
         $booking = Booking::findOrFail($id);
         $oldStatus = $booking->order_status;
 
         $booking = $transitionService->transitionFulfillment(
             $booking,
-            $request->order_status,
+            $validated['order_status'],
             (string) auth()->id(),
-            $request->admin_notes ?? "Status fulfillment diubah oleh admin dari {$oldStatus}.",
+            $validated['admin_notes'] ?? "Status fulfillment diubah oleh admin dari {$oldStatus}.",
             'admin'
         );
 
@@ -220,21 +214,9 @@ class DashboardController extends Controller
     /**
      * Memproses upload file PDF E-Tiket dari Maskapai
      */
-    public function uploadTicket(Request $request, $id)
+    public function uploadTicket(UploadTicketRequest $request, $id)
     {
-        $request->validate([
-            'ticket_file' => [
-                'required',
-                'file',
-                'mimes:pdf',
-                'max:5120',
-            ],
-        ], [
-            'ticket_file.required' => 'Wajib memilih file e-tiket PDF sebelum menekan tombol upload.',
-            'ticket_file.mimes'    => 'Format file ditolak! Dokumen e-tiket wajib berformat PDF.',
-            'ticket_file.max'      => 'Ukuran file e-tiket terlalu besar! Maksimal ukuran file adalah 5 MB.',
-            'ticket_file.file'     => 'File yang diupload tidak valid atau rusak.',
-        ]);
+        $validated = $request->validated();
 
         $booking = Booking::findOrFail($id);
         $oldStatus = $booking->order_status;
