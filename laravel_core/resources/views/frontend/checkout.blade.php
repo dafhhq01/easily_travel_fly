@@ -11,32 +11,8 @@
     <div class="relative z-10 max-w-7xl w-full mx-auto pt-20 md:pt-24 px-4 sm:px-6 lg:px-8 pb-12">
         <main class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start w-full">
 
-            @if ($errors->any())
-                <div id="checkoutErrors" class="hidden"></div>
-                <script>
-                    window.addEventListener('load', function () {
-                        // Data divalidasi dan dienkode lewat @json (Js::from), bukan dieksekusi sebagai HTML mentah.
-                        // Render hanya melalui textContent untuk mencegah XSS pada konteks JavaScript.
-                        const errors = @json($errors->all());
-                        const message = errors.map(String).join('\n');
-                        const el = document.getElementById('checkoutErrors');
-                        el.textContent = message;
-                        el.classList.remove('hidden');
-                    });
-                </script>
-            @endif
-
             <div class="lg:col-span-2 flex flex-col gap-6">
-                @if ($errors->any())
-                    <div
-                        style="background-color: #f8d7da; color: #721c24; padding: 15px; margin-bottom: 20px; border: 1px solid #f5c6cb;">
-                        <ul>
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
+                <x-validation-summary title="Periksa kembali input Anda" />
                 <form action="{{ route('checkout.store') }}" method="POST" enctype="multipart/form-data"
                     class="flex flex-col gap-6">
                     @csrf
