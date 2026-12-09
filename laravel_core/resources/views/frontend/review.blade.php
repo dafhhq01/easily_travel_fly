@@ -1,64 +1,4 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Review Pesanan Tiket — Easily Travel Fly</title>
-    <!-- Tailwind CSS v4 -->
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <style>
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #f8fafc;
-            /* Slate 50 ultra clean */
-        }
-
-        /* State transisi navbar memutih padat saat di-scroll */
-        .nav-scrolled {
-            background: rgba(255, 255, 255, 0.98) !important;
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
-            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
-        }
-
-        /* PERBAIKAN WARNA TEKS LOGO & UTAMA */
-        .nav-scrolled .nav-text,
-        .nav-scrolled .nav-text span {
-            color: #0f172a !important;
-        }
-
-        .nav-scrolled .nav-icon {
-            color: #ef4444 !important;
-        }
-
-        /* PERBAIKAN TOMBOL NAVIGASI LAINNYA */
-        .nav-scrolled .nav-search-btn,
-        .nav-scrolled .btn-masuk,
-        .nav-scrolled .btn-dashboard {
-            background: #f1f5f9 !important;
-            border-color: #e2e8f0 !important;
-            color: #334155 !important;
-        }
-
-        .nav-scrolled .nav-search-btn:hover,
-        .nav-scrolled .btn-masuk:hover,
-        .nav-scrolled .btn-dashboard:hover {
-            background: #0f172a !important;
-            color: #ffffff !important;
-            border-color: #0f172a !important;
-        }
-    </style>
-</head>
-
-<body class="text-slate-900 antialiased relative bg-[#f8fafc]">
+<x-layouts.public title="Review Pesanan Tiket — Easily Travel Fly">
 
     <!-- FIXED BACKGROUND IMAGE BANNER (Seragam penuh dengan modul pencarian & detail) -->
     <div class="absolute top-0 left-0 w-full h-60 z-0 overflow-hidden">
@@ -456,6 +396,4 @@
         }
     </script>
 
-</body>
-
-</html>
+</x-layouts.public>

@@ -1,36 +1,4 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kelola Bandara — Admin</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <style>
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #f8fafc;
-        }
-        ::-webkit-scrollbar {
-            width: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 20px;
-        }
-    </style>
-</head>
-<body class="text-slate-900 antialiased min-h-screen flex flex-col">
-
-    @include('admin.header')
-
-    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-6">
+<x-layouts.admin title="Kelola Bandara — Admin">
 
         <div class="pb-2">
             <div class="flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
@@ -244,8 +212,6 @@
                 @endif
             </div>
         </div>
-    </main>
-
     <div id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center px-4">
         <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity" onclick="closeDeleteModal()"></div>
 
@@ -319,5 +285,4 @@
             }
         });
     </script>
-</body>
-</html>
+</x-layouts.admin>

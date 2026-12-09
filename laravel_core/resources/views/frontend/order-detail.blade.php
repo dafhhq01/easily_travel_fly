@@ -1,59 +1,4 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Detail Pesanan #{{ $booking->booking_code }} — Easily Travel Fly</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <style>
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #f8fafc;
-        }
-
-        /* State transisi navbar memutih padat saat di-scroll */
-        .nav-scrolled {
-            background: rgba(255, 255, 255, 0.98) !important;
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
-            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
-        }
-
-        /* FIX LOGO & TEXT AGAR GELAP SAAT SCROLL */
-        .nav-scrolled .nav-text,
-        .nav-scrolled .nav-text span {
-            color: #0f172a !important;
-        }
-
-        .nav-scrolled .nav-icon {
-            color: #ef4444 !important;
-        }
-
-        /* FIX TOMBOL NAVBAR SAAT SCROLL */
-        .nav-scrolled .nav-search-btn,
-        .nav-scrolled .btn-masuk,
-        .nav-scrolled .btn-dashboard {
-            background: #f1f5f9 !important;
-            border-color: #e2e8f0 !important;
-            color: #334155 !important;
-        }
-
-        .nav-scrolled .nav-search-btn:hover,
-        .nav-scrolled .btn-masuk:hover,
-        .nav-scrolled .btn-dashboard:hover {
-            background: #0f172a !important;
-            color: #ffffff !important;
-            border-color: #0f172a !important;
-        }
-    </style>
-</head>
-
-<body class="text-slate-900 antialiased min-h-screen flex flex-col relative bg-[#f8fafc]">
+<x-layouts.public title="Detail Pesanan — Easily Travel Fly">
 
     <div class="absolute top-0 left-0 w-full h-60 z-0 overflow-hidden">
         <img src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1800&q=80"
@@ -355,6 +300,4 @@
             setTimeout(() => { modal.classList.add('hidden'); }, 150);
         }
     </script>
-</body>
-
-</html>
+</x-layouts.public>
