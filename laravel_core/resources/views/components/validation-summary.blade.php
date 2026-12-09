@@ -1,15 +1,9 @@
 @props([
-    'bag' => 'default',
     'title' => null,
     'class' => null,
 ])
 
-@php
-    $errorBag = $errors->bag($bag);
-    $has = $errorBag->any();
-@endphp
-
-@if ($has)
+@if ($errors->any())
     <div {{ $attributes->merge(['class' => 'rounded-xl border border-red-200 bg-red-50 text-red-700 p-4 ' . $class, 'role' => 'alert']) }}>
         @if ($title)
             <h3 class="text-sm font-extrabold tracking-tight mb-2 flex items-center gap-1.5">
@@ -19,7 +13,7 @@
         @endif
 
         <ul class="list-disc list-inside text-sm space-y-1 leading-relaxed">
-            @foreach ($errorBag->all() as $message)
+            @foreach ($errors->all() as $message)
                 <li>{{ $message }}</li>
             @endforeach
         </ul>

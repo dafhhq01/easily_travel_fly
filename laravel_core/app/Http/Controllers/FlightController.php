@@ -131,11 +131,11 @@ class FlightController extends Controller
                 ->active()
                 ->where('departure_time', '>=', $referenceDateTime)
                 ->where('class', $validated['flight_class'])
-                ->where(function ($query) use ($request) {
+                ->where(function ($query) use ($validated) {
                     $query->where('departure_airport_id', '!=', $validated['departure_airport_id'])
                         ->orWhere('arrival_airport_id', '!=', $validated['arrival_airport_id']);
                 })
-                ->orderByRaw("ABS(TIMESTAMPDIFF(MINUTE, ?, departure_time))", [$referenceDateTime])
+                ->orderByRaw("ABS(julianday(departure_time) - julianday(?))", [$referenceDateTime])
                 ->take(6)->get();
         } else {
             $catalogTitle = 'Penerbangan Berikutnya untuk Rute & Kelas Ini';
@@ -154,7 +154,7 @@ class FlightController extends Controller
                 $catalogFlights = Flight::with(['airline', 'departureAirport', 'arrivalAirport'])
                     ->active()
                     ->where('departure_time', '>=', $referenceDateTime)
-                    ->orderByRaw("ABS(TIMESTAMPDIFF(MINUTE, ?, departure_time))", [$referenceDateTime])
+                    ->orderByRaw("ABS(julianday(departure_time) - julianday(?))", [$referenceDateTime])
                     ->take(6)->get();
             }
         }

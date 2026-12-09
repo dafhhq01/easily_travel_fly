@@ -63,7 +63,7 @@ class StoreBookingRequest extends FormRequest
             $total = (int) $this->input('total_passengers', 0);
 
             if (count($passengers) !== $total) {
-                $validator->addError(
+                $validator->errors()->add(
                     'total_passengers',
                     'Jumlah total penumpang harus sama dengan jumlah data penumpang yang diisi.'
                 );
