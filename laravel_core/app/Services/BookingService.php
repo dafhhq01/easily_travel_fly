@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
  *
  * Tanggung jawab:
  * - Validasi domain (ketersediaan flight, waktu keberangkatan, kapasitas,
- *   pasangan rute/tanggal, penolakan multi_city).
+ *   pasangan rute/tanggal untuk round_trip dan multi_city 2 rute).
  * - Pembuatan booking + penumpang dalam satu transaksi DB.
  * - Simpan snapshot immutable harga, rute, maskapai, dan jadwal.
  */
@@ -54,17 +54,30 @@ class BookingService
                 }
             }
 
-            // multi_city telah ditolak oleh Form Request, tetapi dijaga di sini pula.
+            // multi_city diperlakukan sebagai perjalanan 2 rute: Rute 1 wajib
+            // memiliki Rute 2 (return_flight_id) dan tidak boleh menunjuk
+            // penerbangan yang sama.
+            $isTwoLeg = in_array($tripType, ['round_trip', 'multi_city'], true);
+            $returnFlightId = $validated['return_flight_id'] ?? null;
+
             if ($tripType === 'multi_city') {
-                throw ValidationException::withMessages([
-                    'trip_type' => 'Jenis perjalanan multi_city saat ini belum didukung.',
-                ]);
+                if (empty($returnFlightId)) {
+                    throw ValidationException::withMessages([
+                        'return_flight_id' => 'Penerbangan Rute 2 wajib dipilih untuk perjalanan multi_city.',
+                    ]);
+                }
+
+                if ((int) $returnFlightId === (int) $validated['flight_id']) {
+                    throw ValidationException::withMessages([
+                        'return_flight_id' => 'Penerbangan Rute 2 tidak boleh sama dengan penerbangan Rute 1.',
+                    ]);
+                }
             }
 
-            // --- Kumpulkan semua flight yang akan dikunci (outbound + return) ---
+            // --- Kumpulkan semua flight yang akan dikunci (Rute 1 + Rute 2) ---
             $flightIds = [$validated['flight_id']];
-            if ($tripType === 'round_trip' && !empty($validated['return_flight_id'])) {
-                $flightIds[] = (int) $validated['return_flight_id'];
+            if ($isTwoLeg && !empty($returnFlightId)) {
+                $flightIds[] = (int) $returnFlightId;
             }
 
             // Urutkan ID flight secara ascending sebelum lockForUpdate
@@ -92,17 +105,22 @@ class BookingService
                 ]);
             }
 
-            // --- Penerbangan kepulangan (hanya round_trip) ---
+            // --- Rute 2 (round_trip / multi_city) ---
             $returnFlight = null;
-            if ($tripType === 'round_trip') {
-                $returnFlight = $lockedFlights[$validated['return_flight_id']] ?? null;
+            if ($isTwoLeg) {
+                $returnFlight = $lockedFlights[(int) $returnFlightId] ?? null;
                 if (!$returnFlight) {
                     throw ValidationException::withMessages([
-                        'return_flight_id' => 'Penerbangan kepulangan tidak ditemukan.',
+                        'return_flight_id' => 'Penerbangan Rute 2 tidak ditemukan.',
                     ]);
                 }
                 $this->ensureFlightBookable($returnFlight);
-                $this->ensureReturnPairing($outbound, $returnFlight);
+
+                if ($tripType === 'round_trip') {
+                    $this->ensureReturnPairing($outbound, $returnFlight);
+                } else {
+                    $this->ensureMultiCityPairing($outbound, $returnFlight);
+                }
 
                 $decrementedReturn = Flight::where('id', $returnFlight->id)
                     ->where('available_seats', '>=', $totalPassengers)
@@ -118,7 +136,7 @@ class BookingService
             // --- Perhitungan harga berdasarkan konfigurasi add-on (P1-3/P1-4) ---
             $outboundTotal = $outbound->price * $totalPassengers;
             $returnTotal = $returnFlight ? ($returnFlight->price * $totalPassengers) : 0;
-            $multiplier = ($tripType === 'round_trip') ? (int) config('booking.round_trip_multiplier', 2) : 1;
+            $multiplier = $isTwoLeg ? (int) config('booking.round_trip_multiplier', 2) : 1;
 
             $insuranceUnit = (int) config('booking.addons.insurance.price', 75000);
             $baggageUnit = (int) config('booking.addons.baggage.price', 150000);
@@ -229,6 +247,22 @@ class BookingService
         if ($return->departure_time < $outbound->departure_time) {
             throw ValidationException::withMessages([
                 'return_flight_id' => 'Jadwal kepulangan tidak boleh lebih awal dari jadwal keberangkatan.',
+            ]);
+        }
+    }
+
+    /**
+     * Pastikan Rute 2 (multi_city) berangkat setelah Rute 1 tiba.
+     * Berbeda dengan round_trip, multi_city tidak mewajibkan pembalikan
+     * bandara asal/tujuan sehingga rute lanjutan maupun open-jaw valid.
+     */
+    protected function ensureMultiCityPairing(Flight $leg1, Flight $leg2): void
+    {
+        $leg1Arrival = $leg1->arrival_time ?? $leg1->departure_time;
+
+        if ($leg2->departure_time < $leg1Arrival) {
+            throw ValidationException::withMessages([
+                'return_flight_id' => 'Jadwal Rute 2 tidak boleh berangkat sebelum Rute 1 tiba.',
             ]);
         }
     }

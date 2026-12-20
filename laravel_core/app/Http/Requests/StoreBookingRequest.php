@@ -29,10 +29,9 @@ class StoreBookingRequest extends FormRequest
     {
         return [
             'flight_id'              => ['required', 'integer', 'exists:flights,id'],
-            'return_flight_id'       => ['nullable', 'integer', 'exists:flights,id', 'different:flight_id'],
+            'return_flight_id'       => ['nullable', 'integer', 'exists:flights,id', 'different:flight_id', 'required_if:trip_type,multi_city'],
             'total_passengers'       => ['required', 'integer', 'min:1'],
-            // multi_city secara eksplisit DITOLAK: tidak ada di dalam daftar nilai yang diizinkan.
-            'trip_type'              => ['required', Rule::in(['one_way', 'round_trip'])],
+            'trip_type'              => ['required', Rule::in(['one_way', 'round_trip', 'multi_city'])],
             'insurance'              => ['required', Rule::in([0, 1])],
             'baggage'                => ['required', Rule::in([0, 1])],
             'contact_name'           => ['required', 'string', 'max:255'],
@@ -77,35 +76,24 @@ class StoreBookingRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'trip_type.in' => 'Jenis perjalanan multi_city saat ini belum didukung. Pilih one_way atau round_trip.',
+            'trip_type.in' => 'Jenis perjalanan tidak valid.',
             'passengers.*.type.in' => 'Jenis penumpang harus berupa adult, child, atau infant.',
-            'return_flight_id.different' => 'Penerbangan pulang tidak boleh sama dengan penerbangan keberangkatan.',
+            'return_flight_id.different' => 'Penerbangan Rute 2 tidak boleh sama dengan penerbangan Rute 1.',
+            'return_flight_id.required_if' => 'Penerbangan Rute 2 wajib dipilih untuk perjalanan multi_city.',
             'terms_agreement.accepted' => 'Anda harus menyetujui Syarat & Ketentuan.',
         ];
     }
 
     /**
      * Jangan repopulate file sensitif (KTP/Paspor) saat validasi gagal.
+     * File upload berada di files bag sehingga tidak ikut masuk old input
+     * (Handler hanya mem-flash $request->input(); validationData() tetap
+     * memakai parent::all() agar aturan file dapat memvalidasi upload).
      */
     protected function getValidatorInstance()
     {
         $validator = parent::getValidatorInstance();
 
         return $validator;
-    }
-
-    /**
-     * Data yang akan diulang kembali (old input) saat validasi gagal;
-     * file dan data identitas sensitif dikecualikan.
-     */
-    public function all($keys = null)
-    {
-        $input = parent::all();
-        if (isset($input['passengers'])) {
-            foreach ($input['passengers'] as &$p) {
-                unset($p['ktp_file'], $p['passport_file']);
-            }
-        }
-        return $input;
     }
 }

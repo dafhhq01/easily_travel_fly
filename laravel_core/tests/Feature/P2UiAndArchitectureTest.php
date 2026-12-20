@@ -146,17 +146,29 @@ describe('P2-3: error feedback & flash', function () {
         expect($content)->not()->toContain('id="checkoutErrors"');
     });
 
-    test('P2-3: checkout GET multi_city ditolak dengan 403 (bukan duplikasi error)', function () {
+    test('P2-3: checkout GET multi_city 2 rute valid menampilkan Rute 1 & Rute 2 (200)', function () {
         $user = User::factory()->create(['role' => 'buyer']);
-        $flight = p2MakeFlight();
+        $leg1 = p2MakeFlight();
+        $dps = Airport::where('iata_code', 'DPS')->first();
+        $cgk = Airport::where('iata_code', 'CGK')->first();
+        $leg2 = p2MakeFlight([
+            'departure_airport_id' => $dps->id,
+            'arrival_airport_id' => $cgk->id,
+            'departure_time' => now()->addDays(3),
+            'arrival_time' => now()->addDays(3)->addHours(2),
+        ]);
 
         $response = $this->actingAs($user)->get(p2GetWithQuery('/checkout', [
-            'flight_id' => $flight->id,
+            'flight_id' => $leg1->id,
+            'return_flight_id' => $leg2->id,
             'total_passengers' => 1,
             'trip_type' => 'multi_city',
         ]));
 
-        $response->assertStatus(403);
+        $response->assertStatus(200);
+        $content = $response->getContent();
+        expect($content)->toContain('Rute 1 (Keberangkatan)');
+        expect($content)->toContain('Rute 2 (Lanjutan)');
     });
 
     test('P2-3: admin update status flash pesan sukses konsisten (redirect + flash)', function () {
@@ -294,7 +306,7 @@ describe('P2-1: Form Request boundary', function () {
         $response->assertSessionHasErrors('total_passengers');
     });
 
-    test('P2-1: StoreBookingRequest tolak multi_city secara eksplisit', function () {
+    test('P2-1: StoreBookingRequest menolak multi_city tanpa return_flight_id', function () {
         $flight = p2MakeFlight();
         $user = User::factory()->create(['role' => 'buyer']);
 
@@ -314,7 +326,7 @@ describe('P2-1: Form Request boundary', function () {
                 ],
             ]);
 
-        $response->assertSessionHasErrors('trip_type');
+        $response->assertSessionHasErrors('return_flight_id');
     });
 
     test('P2-1: SearchFlightRequest terima query pencarian yang valid', function () {

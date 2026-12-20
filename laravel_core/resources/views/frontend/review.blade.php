@@ -28,14 +28,12 @@
                         <p class="text-xs text-slate-400 font-medium mt-0.5">
                             Kode Booking Anda: <span
                                 class="font-bold font-mono text-red-500 bg-red-50 border border-red-100/50 px-2 py-0.5 rounded ml-0.5 tracking-wider">{{ $booking->booking_code }}</span>.
-                            Mohon tinjau ulang manifest manifest data penumpang.
+                            Mohon tinjau ulang manifest data penumpang.
                         </p>
                     </div>
                 </div>
-                <span
-                    class="text-[10px] font-bold text-amber-600 bg-amber-50 border border-amber-200/60 px-3 py-1.5 rounded-full uppercase tracking-wider text-center whitespace-nowrap self-start md:self-auto">
-                    Menunggu Pembayaran
-                </span>
+                <x-status-badge :status="$booking->payment_status" size="md"
+                    class="uppercase tracking-wider text-center whitespace-nowrap self-start md:self-auto" />
             </div>
 
             <!-- TWO COLUMN DETAILED VIEW GRID -->
@@ -65,9 +63,20 @@
                             </div>
                             <span
                                 class="text-[9px] font-bold uppercase tracking-wider bg-slate-50 border border-slate-200 text-slate-500 px-3 py-1.5 rounded-full self-start sm:self-auto">
-                                {{ str_replace('_', ' ', $booking->trip_type) }}
+                                @if($booking->trip_type === 'multi_city')
+                                    Multi-City
+                                @elseif($booking->trip_type === 'round_trip')
+                                    Round Trip
+                                @else
+                                    One Way
+                                @endif
                             </span>
                         </div>
+
+                        @if($booking->trip_type === 'multi_city')
+                            <span
+                                class="text-[10px] font-bold text-amber-600 uppercase tracking-wider block mb-2">Rute 1</span>
+                        @endif
 
                         <div class="grid grid-cols-3 items-center text-left">
                             <div>
@@ -96,6 +105,47 @@
                                 </span>
                             </div>
                         </div>
+
+                        @if($booking->return_flight_id && $booking->returnFlight)
+                            <div class="mt-5 pt-5 border-t border-slate-100">
+                                <div class="flex items-center justify-between gap-2 mb-3">
+                                    <div>
+                                        <span
+                                            class="text-[10px] font-bold text-blue-600 uppercase tracking-wider block">{{ $booking->trip_type === 'multi_city' ? 'Rute 2' : 'Pulang' }}</span>
+                                        <span class="text-xs font-bold text-slate-800">{{ $booking->returnFlight->airline->name }}
+                                            • {{ $booking->returnFlight->flight_number }}</span>
+                                    </div>
+                                    <span class="text-[10px] font-bold text-slate-400">{{ $booking->returnFlight->class }}</span>
+                                </div>
+                                <div class="grid grid-cols-3 items-center text-left">
+                                    <div>
+                                        <span
+                                            class="block font-extrabold text-slate-950 text-lg font-mono tracking-tight">{{ \Carbon\Carbon::parse($booking->returnFlight->departure_time)->format('H:i') }}</span>
+                                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wide mt-0.5 block">
+                                            {{ $booking->returnFlight->departureAirport->city_name }}
+                                            ({{ $booking->returnFlight->departureAirport->iata_code }})
+                                        </span>
+                                    </div>
+                                    <div class="flex flex-col items-center px-2">
+                                        <span
+                                            class="text-[9px] text-slate-400 font-bold tracking-widest uppercase">Langsung</span>
+                                        <div class="w-full h-[2px] bg-slate-100 my-1.5 relative">
+                                            <div
+                                                class="w-2 h-2 bg-blue-500 border-2 border-white rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <span
+                                            class="block font-extrabold text-slate-950 text-lg font-mono tracking-tight">{{ \Carbon\Carbon::parse($booking->returnFlight->arrival_time)->format('H:i') }}</span>
+                                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wide mt-0.5 block">
+                                            {{ $booking->returnFlight->arrivalAirport->city_name }}
+                                            ({{ $booking->returnFlight->arrivalAirport->iata_code }})
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
                     </div>
 
                     <!-- CARD 2: MANIFEST PASSENGER PROFILE CORES -->
@@ -377,21 +427,52 @@
 
 
         // FUNGSI KONTROL CUSTOM MODAL MIDTRANS CLOSE WARNING
+        let cancelModalTrigger = null;
+        let cancelModalEscHandler = null;
+
+        function removeCancelModalEscHandler() {
+            if (cancelModalEscHandler) {
+                document.removeEventListener('keydown', cancelModalEscHandler);
+                cancelModalEscHandler = null;
+            }
+        }
+
         function openCancelModal() {
             const modal = document.getElementById('closePaymentModal');
+            if (!modal) return;
+            cancelModalTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             modal.classList.remove('hidden');
             setTimeout(() => {
                 modal.querySelector('.transform').classList.remove('scale-95');
                 modal.querySelector('.transform').classList.add('scale-100');
+                const closeBtn = modal.querySelector('button[type="button"]');
+                if (closeBtn) closeBtn.focus();
             }, 10);
+
+            removeCancelModalEscHandler();
+            cancelModalEscHandler = (e) => {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeCancelModal();
+                }
+            };
+            document.addEventListener('keydown', cancelModalEscHandler);
         }
 
         function closeCancelModal() {
             const modal = document.getElementById('closePaymentModal');
+            if (!modal || modal.classList.contains('hidden')) return;
+
+            removeCancelModalEscHandler();
             modal.querySelector('.transform').classList.remove('scale-100');
             modal.querySelector('.transform').classList.add('scale-95');
             setTimeout(() => {
                 modal.classList.add('hidden');
+                // Kembalikan fokus ke tombol pemicu
+                if (cancelModalTrigger && typeof cancelModalTrigger.focus === 'function') {
+                    cancelModalTrigger.focus();
+                }
+                cancelModalTrigger = null;
             }, 150);
         }
     </script>

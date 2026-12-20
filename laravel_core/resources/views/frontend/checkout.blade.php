@@ -37,19 +37,22 @@
                             <div class="flex flex-col gap-1.5">
                                 <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nama
                                     Lengkap Pemesan</label>
-                                <input type="text" name="contact_name" value="{{ auth()->user()->name }}" required
+                                <input type="text" name="contact_name"
+                                    value="{{ old('contact_name', auth()->user()->name) }}" required
                                     class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                             </div>
                             <div class="flex flex-col gap-1.5">
                                 <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Alamat
                                     Email Kontak</label>
-                                <input type="email" name="contact_email" value="{{ auth()->user()->email }}" required
+                                <input type="email" name="contact_email"
+                                    value="{{ old('contact_email', auth()->user()->email) }}" required
                                     class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                             </div>
                             <div class="md:col-span-2 flex flex-col gap-1.5">
                                 <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">Nomor
                                     WhatsApp Aktif</label>
-                                <input type="text" name="contact_phone" placeholder="Contoh: 08123456789" required
+                                <input type="text" name="contact_phone" value="{{ old('contact_phone') }}"
+                                    placeholder="Contoh: 08123456789" required
                                     class="w-full bg-slate-50 border border-slate-200/60 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition">
                             </div>
                         </div>
@@ -402,6 +405,7 @@
 
                     <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm flex items-start gap-3">
                         <input type="checkbox" id="terms_agreement" name="terms_agreement" required value="1"
+                            @checked(old('terms_agreement'))
                             class="mt-1 w-4 h-4 text-slate-950 border-slate-300 rounded focus:ring-slate-950 cursor-pointer">
                         <label for="terms_agreement"
                             class="text-[11px] text-slate-500 font-medium leading-relaxed cursor-pointer select-none">

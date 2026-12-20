@@ -3,13 +3,12 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
 
 /**
  * Validasi bentuk input untuk halaman form checkout (GET /checkout).
- * Parameter berasal dari query string. multi_city ditolak secara eksplisit
- * agar konsisten dengan StoreBookingRequest.
+ * Parameter berasal dari query string. multi_city didukung sebagai
+ * perjalanan 2 rute sehingga return_flight_id wajib diisi.
  */
 class CheckoutFormRequest extends FormRequest
 {
@@ -22,9 +21,9 @@ class CheckoutFormRequest extends FormRequest
     {
         return [
             'flight_id'        => ['required', 'integer', 'exists:flights,id'],
-            'return_flight_id' => ['nullable', 'integer', 'exists:flights,id', 'different:flight_id'],
+            'return_flight_id' => ['nullable', 'integer', 'exists:flights,id', 'different:flight_id', 'required_if:trip_type,multi_city'],
             'total_passengers' => ['nullable', 'integer', 'min:1'],
-            'trip_type'        => ['required', Rule::in(['one_way', 'round_trip'])],
+            'trip_type'        => ['required', Rule::in(['one_way', 'round_trip', 'multi_city'])],
             'insurance'        => ['nullable', 'boolean'],
             'baggage'          => ['nullable', 'boolean'],
         ];
@@ -33,24 +32,10 @@ class CheckoutFormRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'trip_type.in' => 'Jenis perjalanan multi_city saat ini belum didukung. Pilih one_way atau round_trip.',
-            'return_flight_id.different' => 'Penerbangan pulang tidak boleh sama dengan penerbangan keberangkatan.',
+            'trip_type.in' => 'Jenis perjalanan tidak valid.',
+            'return_flight_id.different' => 'Penerbangan Rute 2 tidak boleh sama dengan penerbangan Rute 1.',
+            'return_flight_id.required_if' => 'Penerbangan Rute 2 wajib dipilih untuk perjalanan multi_city.',
         ];
-    }
-
-    /**
-     * multi_city ditolak dengan 403 (bukan redirect validasi biasa) agar
-     * perilaku lama checkout GET tetap terlindungi (P0-6).
-     */
-    protected function failedValidation(\Illuminate\Contracts\Validation\Validator $validator): void
-    {
-        if ($this->input('trip_type') === 'multi_city') {
-            throw new HttpResponseException(
-                response()->redirectTo(url()->previous() ?? route('home'))->setStatusCode(403)
-            );
-        }
-
-        parent::failedValidation($validator);
     }
 
     protected function prepareForValidation(): void
@@ -61,8 +46,5 @@ class CheckoutFormRequest extends FormRequest
             'insurance'        => (int) $this->query('insurance', 0),
             'baggage'          => (int) $this->query('baggage', 0),
         ]);
-
-        // multi_city secara eksplisit DITOLAK: tidak ada di dalam daftar nilai
-        // yang diizinkan, sehingga Rule::in akan menghasilkan error validasi.
     }
 }

@@ -484,23 +484,42 @@ test('P0-6: type penumpang harus berupa enum adult/child/infant', function () {
     expect($failed)->toBeTrue();
 });
 
-test('P0-6: multi_city ditolak secara eksplisit', function () {
-    $flight = makeFlight();
+test('P0-6: multi_city 2 rute valid membuat snapshot dan menahan kursi di kedua jadwal', function () {
+    $cgk = Airport::where('iata_code', 'CGK')->first();
+    $dps = Airport::where('iata_code', 'DPS')->first();
+    $leg1 = makeFlight([
+        'departure_airport_id' => $cgk->id,
+        'arrival_airport_id' => $dps->id,
+        'departure_time' => now()->addDays(2),
+        'arrival_time' => now()->addDays(2)->addHours(2),
+        'available_seats' => 10,
+    ]);
+    $leg2 = makeFlight([
+        'departure_airport_id' => $dps->id,
+        'arrival_airport_id' => $cgk->id,
+        'departure_time' => now()->addDays(3),
+        'arrival_time' => now()->addDays(3)->addHours(2),
+        'available_seats' => 10,
+    ]);
     $user = User::factory()->create(['role' => 'buyer']);
 
     $payload = validBookingPayload([
-        'flight_id' => $flight->id,
         'trip_type' => 'multi_city',
+        'flight_id' => $leg1->id,
+        'return_flight_id' => $leg2->id,
+        'total_passengers' => 1,
     ]);
 
-    try {
-        app(\App\Services\BookingService::class)->create($payload, $user);
-        $failed = false;
-    } catch (\Illuminate\Validation\ValidationException $e) {
-        $failed = true;
-    }
+    $booking = app(\App\Services\BookingService::class)->create($payload, $user);
 
-    expect($failed)->toBeTrue();
+    expect($booking->trip_type)->toBe('multi_city');
+    expect($booking->return_flight_id)->toBe($leg2->id);
+    expect($booking->snapshot['trip_type'])->toBe('multi_city');
+    expect($booking->snapshot['return']['flight_id'])->toBe($leg2->id);
+    expect($booking->snapshot['breakdown']['legs']['return']['base_fare'])->toBe($leg2->price);
+    expect($leg1->refresh()->available_seats)->toBe(9);
+    expect($leg2->refresh()->available_seats)->toBe(9);
+    expect(SeatHold::where('booking_id', $booking->id)->active()->count())->toBe(2);
 });
 
 test('P0-6: penerbangan yang sudah berangkat tidak dapat dipesan', function () {
@@ -817,18 +836,30 @@ test('P0-5: command inventory:release-expired releases expired holds and returns
     expect($flight->refresh()->available_seats)->toBe(4); // tetap 4
 });
 
-test('P0-6: GET /checkout with trip_type=multi_city is rejected (403)', function () {
-    $flight = makeFlight();
+test('P0-6: GET /checkout dengan multi_city 2 rute valid menampilkan Rute 1 & Rute 2 (200)', function () {
+    $leg1 = makeFlight();
+    $dps = Airport::where('iata_code', 'DPS')->first();
+    $cgk = Airport::where('iata_code', 'CGK')->first();
+    $leg2 = makeFlight([
+        'departure_airport_id' => $dps->id,
+        'arrival_airport_id' => $cgk->id,
+        'departure_time' => now()->addDays(3),
+        'arrival_time' => now()->addDays(3)->addHours(2),
+    ]);
     $user = User::factory()->create(['role' => 'buyer']);
 
     $response = $this->actingAs($user)
         ->get(route('checkout.form', [
-            'flight_id' => $flight->id,
+            'flight_id' => $leg1->id,
+            'return_flight_id' => $leg2->id,
             'total_passengers' => 1,
             'trip_type' => 'multi_city',
         ]));
 
-    $response->assertStatus(403);
+    $response->assertStatus(200);
+    $content = $response->getContent();
+    expect($content)->toContain('Rute 1 (Keberangkatan)');
+    expect($content)->toContain('Rute 2 (Lanjutan)');
 });
 
 test('P0-5: race condition on last seat (one-way) - available_seats never negative', function () {

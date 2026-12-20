@@ -76,7 +76,7 @@
                         class="p-4 bg-slate-900 text-white rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 relative overflow-hidden mb-3">
                         <div>
                             <span
-                                class="text-[9px] bg-red-500 text-white font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider">Pergi</span>
+                                class="text-[9px] bg-red-500 text-white font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider">{{ $booking->trip_type === 'multi_city' ? 'Rute 1' : 'Pergi' }}</span>
                             <h4 class="font-extrabold text-sm mt-1.5">{{ $booking->flight->airline->name }} • <span
                                     class="font-mono text-xs text-slate-300">{{ $booking->flight->flight_number }}</span>
                             </h4>
@@ -101,7 +101,7 @@
                             class="p-4 bg-white border border-slate-200 text-slate-900 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 relative overflow-hidden">
                             <div>
                                 <span
-                                    class="text-[9px] bg-blue-600 text-white font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider">Pulang</span>
+                                    class="text-[9px] bg-blue-600 text-white font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider">{{ $booking->trip_type === 'multi_city' ? 'Rute 2' : 'Pulang' }}</span>
                                 <h4 class="font-extrabold text-sm mt-1.5">{{ $booking->returnFlight->airline->name }} •
                                     <span
                                         class="font-mono text-xs text-slate-500">{{ $booking->returnFlight->flight_number }}</span>
@@ -114,7 +114,7 @@
                                 </p>
                             </div>
                             <div class="sm:text-right">
-                                <span class="text-[9px] font-bold text-slate-400 block uppercase">Jadwal Kepulangan</span>
+                                <span class="text-[9px] font-bold text-slate-400 block uppercase">{{ $booking->trip_type === 'multi_city' ? 'Jadwal Rute 2' : 'Jadwal Kepulangan' }}</span>
                                 <span
                                     class="text-xs font-bold text-slate-900">{{ \Carbon\Carbon::parse($booking->returnFlight->departure_time)->translatedFormat('d M Y — H:i') }}
                                     WIB</span>
@@ -164,14 +164,14 @@
 
                     <div class="space-y-3.5 text-xs font-semibold text-slate-600">
                         <div class="flex justify-between">
-                            <span>Tiket Pergi</span>
+                            <span>{{ $booking->trip_type === 'multi_city' ? 'Tiket Rute 1' : 'Tiket Pergi' }}</span>
                             <span class="text-slate-900 font-bold">IDR
                                 {{ number_format($booking->flight->price * count($booking->passengers), 0, ',', '.') }}</span>
                         </div>
 
                         @if($booking->return_flight_id && $booking->returnFlight)
                             <div class="flex justify-between pt-1">
-                                <span>Tiket Pulang</span>
+                                <span>{{ $booking->trip_type === 'multi_city' ? 'Tiket Rute 2' : 'Tiket Pulang' }}</span>
                                 <span class="text-slate-900 font-bold">IDR
                                     {{ number_format($booking->returnFlight->price * count($booking->passengers), 0, ',', '.') }}</span>
                             </div>
@@ -183,7 +183,7 @@
                                 <span
                                     class="text-[9px] font-bold text-slate-400 uppercase">{{ count($booking->passengers) }}
                                     Orang ×
-                                    {{ $booking->trip_type == 'round_trip' ? '2 Perjalanan' : '1 Perjalanan' }}</span>
+                                    {{ in_array($booking->trip_type, ['round_trip', 'multi_city']) ? '2 Perjalanan' : '1 Perjalanan' }}</span>
                             </div>
                             <span
                                 class="{{ $booking->baggage_price > 0 ? 'text-amber-600' : 'text-slate-400' }} font-bold">
@@ -197,7 +197,7 @@
                                 <span
                                     class="text-[9px] font-bold text-slate-400 uppercase">{{ count($booking->passengers) }}
                                     Orang ×
-                                    {{ $booking->trip_type == 'round_trip' ? '2 Perjalanan' : '1 Perjalanan' }}</span>
+                                    {{ in_array($booking->trip_type, ['round_trip', 'multi_city']) ? '2 Perjalanan' : '1 Perjalanan' }}</span>
                             </div>
                             <span
                                 class="{{ $booking->insurance_price > 0 ? 'text-blue-600' : 'text-slate-400' }} font-bold">

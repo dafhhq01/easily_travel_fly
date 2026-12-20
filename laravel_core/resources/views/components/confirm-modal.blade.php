@@ -75,59 +75,91 @@
         var modalId = '{{ $id }}';
         var modalEl = document.getElementById(modalId);
         var panelEl = document.getElementById(modalId + '-panel');
-        var lastTrigger = null;
 
         if (!modalEl || !panelEl) {
             return;
         }
 
-        window.openConfirmModal = window.openConfirmModal || function (id) {
-            var el = document.getElementById(id);
-            var p = document.getElementById(id + '-panel');
-            if (!el || !p) return;
-            lastTrigger = document.activeElement || null;
-            el.setAttribute('aria-hidden', 'false');
-            el.classList.remove('hidden');
+        // State terisolasi per instance modal (tidak dibagi antar-modal).
+        var lastTrigger = null;
+        var escHandler = null;
+        var isOpen = false;
+
+        function removeEscListener() {
+            if (escHandler) {
+                document.removeEventListener('keydown', escHandler);
+                escHandler = null;
+            }
+        }
+
+        function openModal() {
+            if (isOpen) return;
+            isOpen = true;
+            lastTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            modalEl.setAttribute('aria-hidden', 'false');
+            modalEl.classList.remove('hidden');
             // Re-render ikon lucide di dalam modal baru
             if (typeof lucide !== 'undefined') { lucide.createIcons(); }
             // Panel animasi masuk
-            p.classList.remove('scale-95', 'opacity-0');
-            p.classList.add('scale-100', 'opacity-100');
-            // Tangkap Escape
-            document.addEventListener('keydown', function escHandler(e) {
+            panelEl.classList.remove('scale-95', 'opacity-0');
+            panelEl.classList.add('scale-100', 'opacity-100');
+
+            // Tangkap Escape (satu listener per pembukaan, selalu dilepas saat tutup)
+            removeEscListener();
+            escHandler = function (e) {
                 if (e.key === 'Escape') {
-                    window.closeConfirmModal(id);
-                    document.removeEventListener('keydown', escHandler);
+                    e.preventDefault();
+                    closeModal();
                 }
-            });
+            };
+            document.addEventListener('keydown', escHandler);
+
             // Fokus ke tombol batal (elemen pertama yang bisa difokus)
             setTimeout(function () {
-                var btn = p.querySelector('button[type="button"]');
+                var btn = panelEl.querySelector('button[type="button"]');
                 if (btn) btn.focus();
             }, 150);
-        };
+        }
 
-        window.closeConfirmModal = window.closeConfirmModal || function (id) {
-            var el = document.getElementById(id);
-            var p = document.getElementById(id + '-panel');
-            if (!el || !p) return;
-            p.classList.remove('scale-100', 'opacity-100');
-            p.classList.add('scale-95', 'opacity-0');
+        function closeModal() {
+            if (!isOpen) {
+                return;
+            }
+            isOpen = false;
+            removeEscListener();
+            panelEl.classList.remove('scale-100', 'opacity-100');
+            panelEl.classList.add('scale-95', 'opacity-0');
             setTimeout(function () {
-                el.classList.add('hidden');
-                el.setAttribute('aria-hidden', 'true');
-                // Kembalikan fokus ke tombol pemicu
+                modalEl.classList.add('hidden');
+                modalEl.setAttribute('aria-hidden', 'true');
+                // Kembalikan fokus ke elemen pemicu
                 if (lastTrigger && typeof lastTrigger.focus === 'function') {
                     lastTrigger.focus();
                 }
                 lastTrigger = null;
             }, 150);
+        }
+
+        // Registry global: setiap instance mendaftarkan handler-nya sendiri,
+        // sehingga beberapa modal di satu halaman tidak saling menimpa.
+        window.__confirmModalRegistry = window.__confirmModalRegistry || {};
+        window.__confirmModalRegistry[modalId] = { open: openModal, close: closeModal };
+
+        window.openConfirmModal = window.openConfirmModal || function (id) {
+            var entry = window.__confirmModalRegistry && window.__confirmModalRegistry[id];
+            if (entry) entry.open();
+        };
+
+        window.closeConfirmModal = window.closeConfirmModal || function (id) {
+            var entry = window.__confirmModalRegistry && window.__confirmModalRegistry[id];
+            if (entry) entry.close();
         };
 
         // Tutup saat tombol escape ditekan secara langsung pada elemen ini juga
         modalEl.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
-                window.closeConfirmModal(modalId);
+                e.preventDefault();
+                closeModal();
             }
         });
     })();

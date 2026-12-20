@@ -290,10 +290,10 @@
                 </a>
 
                 <!-- Phone Link -->
-                <a href="tel:+628976464775"
+                <a href="tel:+{{ config('services.admin_wa_number') }}"
                     class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-slate-950 hover:bg-slate-800 text-white font-bold text-xs px-4 py-3 rounded-xl transition duration-200 shadow-sm shadow-slate-950/10">
                     <i data-lucide="phone" class="w-4 h-4 text-slate-400 shrink-0"></i>
-                    <span>+62 89-7646-4775</span>
+                    <span>+{{ config('services.admin_wa_number') }}</span>
                 </a>
 
             </div>

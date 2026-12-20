@@ -149,7 +149,15 @@ class BookingController extends Controller
      */
     public function reviewOrder(int $id)
     {
-        $booking = Booking::with(['flight.airline', 'flight.departureAirport', 'flight.arrivalAirport', 'passengers'])
+        $booking = Booking::with([
+            'flight.airline',
+            'flight.departureAirport',
+            'flight.arrivalAirport',
+            'returnFlight.airline',
+            'returnFlight.departureAirport',
+            'returnFlight.arrivalAirport',
+            'passengers',
+        ])
             ->where('user_id', Auth::id())
             ->findOrFail($id);
 

@@ -222,21 +222,20 @@
 
         <!-- Responsive Table Element -->
         <x-responsive-table caption="Daftar transaksi masuk dengan status pembayaran dan pemenuhan">
-            <table class="w-full text-left text-xs border-collapse">
-                <thead>
-                    <tr
-                        class="border-b border-slate-100 bg-slate-50 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
-                        <th class="py-4 px-6 font-bold sortable {{ ($validated['sort'] ?? 'created_at') === 'booking_code' ? 'font-extrabold text-slate-900' : '' }}">Kode Booking</th>
-                        <th class="py-4 px-6 font-bold">Pemesan</th>
-                        <th class="py-4 px-6 font-bold">Rute & Maskapai</th>
-                        <th class="py-4 px-6 font-bold sortable">Total Bayar</th>
-                        <th class="py-4 px-6 font-bold sortable">Status Pembayaran</th>
-                        <th class="py-4 px-6 font-bold sortable">Status Pemenuhan</th>
-                        <th class="py-4 px-6 font-bold sortable">Tanggal</th>
-                        <th class="py-4 px-6 font-bold text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 text-slate-700">
+            <thead>
+                <tr
+                    class="border-b border-slate-100 bg-slate-50 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+                    <th class="py-4 px-6 font-bold sortable {{ ($validated['sort'] ?? 'created_at') === 'booking_code' ? 'font-extrabold text-slate-900' : '' }}">Kode Booking</th>
+                    <th class="py-4 px-6 font-bold">Pemesan</th>
+                    <th class="py-4 px-6 font-bold">Rute & Maskapai</th>
+                    <th class="py-4 px-6 font-bold sortable">Total Bayar</th>
+                    <th class="py-4 px-6 font-bold sortable">Status Pembayaran</th>
+                    <th class="py-4 px-6 font-bold sortable">Status Pemenuhan</th>
+                    <th class="py-4 px-6 font-bold sortable">Tanggal</th>
+                    <th class="py-4 px-6 font-bold text-right">Aksi</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-slate-700">
                     @forelse($bookings as $b)
                         <tr class="hover:bg-slate-50/50 transition duration-150">
                             <!-- Kode Booking -->
@@ -252,12 +251,29 @@
 
                             <!-- Rute -->
                             <td class="py-4 px-6">
-                                <div class="font-semibold text-slate-800">{{ $b->flight->airline->name }}</div>
+                                <div class="font-semibold text-slate-800 flex items-center gap-1.5">
+                                    <span>{{ $b->flight->airline->name }}</span>
+                                    @if($b->trip_type === 'multi_city')
+                                        <span
+                                            class="text-[9px] font-bold bg-amber-50 border border-amber-100 text-amber-600 px-1.5 py-0.5 rounded uppercase tracking-wider">Multi-City</span>
+                                    @endif
+                                </div>
                                 <div class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1 font-mono">
+                                    @if($b->trip_type === 'multi_city')
+                                        <span class="text-[9px] font-bold text-slate-400 uppercase">Rute 1</span>
+                                    @endif
                                     {{ $b->flight->departureAirport->iata_code }}
                                     <span class="text-slate-300">→</span>
                                     {{ $b->flight->arrivalAirport->iata_code }}
                                 </div>
+                                @if($b->trip_type === 'multi_city' && $b->returnFlight)
+                                    <div class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1 font-mono">
+                                        <span class="text-[9px] font-bold text-blue-500 uppercase">Rute 2</span>
+                                        {{ $b->returnFlight->departureAirport->iata_code }}
+                                        <span class="text-slate-300">→</span>
+                                        {{ $b->returnFlight->arrivalAirport->iata_code }}
+                                    </div>
+                                @endif
                             </td>
 
                             <!-- Harga -->
@@ -312,7 +328,6 @@
                         @endif
                     @endforelse
                 </tbody>
-            </table>
         </x-responsive-table>
 
         <!-- Pagination dengan parameter filter tetap dibawa -->

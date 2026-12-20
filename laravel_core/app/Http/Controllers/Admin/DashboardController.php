@@ -74,6 +74,9 @@ class DashboardController extends Controller
             'flight.airline',
             'flight.departureAirport',
             'flight.arrivalAirport',
+            'returnFlight.airline',
+            'returnFlight.departureAirport',
+            'returnFlight.arrivalAirport',
         ]);
 
         // --- Pencarian server-side (terindeks pada booking_code & user) ---

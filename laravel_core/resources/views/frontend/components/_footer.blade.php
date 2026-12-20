@@ -108,8 +108,8 @@
                 <div class="space-y-2 text-sm text-slate-400 mb-8">
                     <p>Jl. Ahmad Yani, Muka Kuning, Sei Beduk, Batam, Kepulauan Riau</p>
                     <p>
-                        <a href="https://wa.me/628976464775?text=Halo%20Easily%20Travel%20Fly,%20Saya%20ingin%20bertanya%20tentang%20pemesanan%20tiket%20Pesawat%20Apakah%20Masih%20Tersedia."
-                            target="_blank" class="hover:text-white transition-colors duration-300">+628976464775</a>
+                        <a href="https://wa.me/{{ config('services.admin_wa_number') }}?text=Halo%20Easily%20Travel%20Fly,%20Saya%20ingin%20bertanya%20tentang%20pemesanan%20tiket%20Pesawat%20Apakah%20Masih%20Tersedia."
+                            target="_blank" class="hover:text-white transition-colors duration-300">+{{ config('services.admin_wa_number') }}</a>
                     </p>
                     <p>
                         <a href="mailto:easilytravelfly@gmail.com" target="_blank"
@@ -173,7 +173,7 @@
                 <h4 class="text-sm font-bold text-white mb-5 uppercase tracking-wider">Bantuan</h4>
                 <ul class="space-y-3">
                     <li><a href="#" class="text-sm text-slate-400 hover:text-red-500 transition-colors">FAQ</a></li>
-                    <li> <a href="https://wa.me/628976464775?text=Halo%20Easily%20Travel%20Fly,%20Saya%20ingin%20bertanya%20tentang%20pemesanan%20tiket%20Pesawat%20Apakah%20Masih%20Tersedia."
+                    <li> <a href="https://wa.me/{{ config('services.admin_wa_number') }}?text=Halo%20Easily%20Travel%20Fly,%20Saya%20ingin%20bertanya%20tentang%20pemesanan%20tiket%20Pesawat%20Apakah%20Masih%20Tersedia."
                             target="_blank" rel="noopener noreferrer"
                             class="text-sm text-slate-400 hover:text-red-500 transition-colors">Hubungi Kami</a>
                     </li>
@@ -205,7 +205,7 @@
 <!-- FLOATING CHAT BUTTONS (Opsional, bawaan dari gambar referensi) -->
 <div class="fixed bottom-6 right-6 z-50 flex flex-col gap-3">
     <!-- Tombol WhatsApp -->
-    <a href="https://wa.me/628976464775?text=Halo%20Easily%20Travel%20Fly,%20Saya%20ingin%20bertanya%20tentang%20pemesanan%20tiket%20Pesawat%20Apakah%20Masih%20Tersedia."
+    <a href="https://wa.me/{{ config('services.admin_wa_number') }}?text=Halo%20Easily%20Travel%20Fly,%20Saya%20ingin%20bertanya%20tentang%20pemesanan%20tiket%20Pesawat%20Apakah%20Masih%20Tersedia."
         target="_blank" rel="noopener noreferrer"
         class="w-12 h-12 bg-slate-700/80 backdrop-blur-sm border border-slate-600 rounded-full flex items-center justify-center text-white hover:bg-green-500 hover:border-green-500 shadow-lg shadow-black/20 transition-all duration-300">
         <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">

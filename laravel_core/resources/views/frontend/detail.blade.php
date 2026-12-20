@@ -17,7 +17,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-100">
                         <div class="flex items-center gap-2">
                             <i data-lucide="plane-takeoff" class="w-4 h-4 text-red-500"></i>
-                            <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">Penerbangan Pergi</h2>
+                            <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">{{ ($tripData['trip_type'] ?? '') === 'multi_city' ? 'Rute 1 (Keberangkatan)' : 'Penerbangan Pergi' }}</h2>
                         </div>
                         <span
                             class="text-xs font-bold text-slate-500 bg-slate-50 px-3 py-1 rounded-full border border-slate-100">
@@ -72,7 +72,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-100">
                             <div class="flex items-center gap-2">
                                 <i data-lucide="plane-landing" class="w-4 h-4 text-blue-500"></i>
-                                <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">Penerbangan Pulang</h2>
+                                <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">{{ ($tripData['trip_type'] ?? '') === 'multi_city' ? 'Rute 2 (Lanjutan)' : 'Penerbangan Pulang' }}</h2>
                             </div>
                             <span
                                 class="text-xs font-bold text-slate-500 bg-slate-50 px-3 py-1 rounded-full border border-slate-100">
@@ -193,7 +193,7 @@
                             </div>
                             @if(isset($returnFlight) && $returnFlight)
                                 <div>
-                                    <span class="block text-slate-400 font-semibold mb-1">Jadwal Pulang</span>
+                                    <span class="block text-slate-400 font-semibold mb-1">{{ ($tripData['trip_type'] ?? '') === 'multi_city' ? 'Jadwal Rute 2' : 'Jadwal Pulang' }}</span>
                                     <span class="block font-bold text-slate-900">
                                         {{ \Carbon\Carbon::parse($returnFlight->departure_time)->translatedFormat('d M Y') }}
                                     </span>
@@ -209,7 +209,7 @@
                             </div>
                             @if(isset($returnFlight) && $returnFlight)
                                 <div>
-                                    <span class="block text-slate-400 font-semibold mb-1">Durasi Pulang</span>
+                                    <span class="block text-slate-400 font-semibold mb-1">{{ ($tripData['trip_type'] ?? '') === 'multi_city' ? 'Durasi Rute 2' : 'Durasi Pulang' }}</span>
                                     <span class="block font-bold text-slate-900">
                                         {{ $returnFlight->estimated_duration['long'] ?? 'Terjadwal' }}
                                     </span>
@@ -241,14 +241,14 @@
                     <div
                         class="flex flex-col gap-3 text-xs border-b border-slate-100 pb-4 mb-4 font-semibold text-slate-500">
                         <div class="flex justify-between">
-                            <span>Tarif Tiket Pergi
+                            <span>{{ ($tripData['trip_type'] ?? '') === 'multi_city' ? 'Tarif Tiket Rute 1' : 'Tarif Tiket Pergi' }}
                                 ({{ ($tripData['adults'] ?? 1) + ($tripData['children'] ?? 0) }}x)</span>
                             <span class="text-slate-900 font-bold" id="summary_ticket_outbound">Memuat...</span>
                         </div>
 
                         @if(isset($returnFlight) && $returnFlight)
                             <div class="flex justify-between">
-                                <span>Tarif Tiket Pulang
+                                <span>{{ ($tripData['trip_type'] ?? '') === 'multi_city' ? 'Tarif Tiket Rute 2' : 'Tarif Tiket Pulang' }}
                                     ({{ ($tripData['adults'] ?? 1) + ($tripData['children'] ?? 0) }}x)</span>
                                 <span class="text-slate-900 font-bold" id="summary_ticket_return">Memuat...</span>
                             </div>

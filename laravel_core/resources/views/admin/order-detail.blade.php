@@ -91,7 +91,7 @@
                             class="p-4 bg-slate-950 text-white rounded-xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs relative overflow-hidden">
                             <div
                                 class="absolute top-0 right-0 bg-red-500 text-[8px] font-extrabold px-2 py-1 rounded-bl-lg tracking-widest uppercase">
-                                Pergi</div>
+                                {{ $booking->trip_type === 'multi_city' ? 'Rute 1' : 'Pergi' }}</div>
                             <div class="flex items-center gap-3">
                                 <div class="w-9 h-9 bg-white/10 rounded-lg flex items-center justify-center">
                                     <i data-lucide="plane-takeoff" class="w-4 h-4 text-red-400"></i>
@@ -131,7 +131,7 @@
                                 class="p-4 bg-white border border-blue-100 text-slate-900 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs relative overflow-hidden">
                                 <div
                                     class="absolute top-0 right-0 bg-blue-500 text-white text-[8px] font-extrabold px-2 py-1 rounded-bl-lg tracking-widest uppercase">
-                                    Pulang</div>
+                                    {{ $booking->trip_type === 'multi_city' ? 'Rute 2' : 'Pulang' }}</div>
                                 <div class="flex items-center gap-3">
                                     <div class="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center">
                                         <i data-lucide="plane-landing" class="w-4 h-4 text-blue-500"></i>
@@ -158,8 +158,7 @@
                                 </div>
                                 <div
                                     class="text-left sm:text-right self-start sm:self-auto w-full sm:w-auto border-t sm:border-t-0 border-slate-100 pt-3 sm:pt-0 mt-1 sm:mt-0">
-                                    <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">Jadwal
-                                        Kepulangan</span>
+                                    <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">{{ $booking->trip_type === 'multi_city' ? 'Jadwal Rute 2' : 'Jadwal Kepulangan' }}</span>
                                     <span
                                         class="text-xs font-bold">{{ \Carbon\Carbon::parse($booking->returnFlight->departure_time)->translatedFormat('d F Y — H:i') }}
                                         WIB</span>
@@ -306,7 +305,13 @@
                         </div>
                         <span
                             class="text-[9px] font-bold text-slate-400 uppercase tracking-widest bg-slate-50 px-2 py-1 rounded-md">
-                            {{ $booking->trip_type == 'round_trip' ? 'Round Trip' : 'One Way' }}
+                            @if($booking->trip_type === 'multi_city')
+                                Multi-City
+                            @elseif($booking->trip_type === 'round_trip')
+                                Round Trip
+                            @else
+                                One Way
+                            @endif
                         </span>
                     </div>
 
@@ -314,7 +319,7 @@
 
                         <div class="flex flex-col gap-1.5">
                             <div class="flex justify-between items-end">
-                                <span class="text-slate-500">Tiket Pergi ({{ count($booking->passengers) }}
+                                <span class="text-slate-500">{{ $booking->trip_type === 'multi_city' ? 'Tiket Rute 1' : 'Tiket Pergi' }} ({{ count($booking->passengers) }}
                                     Orang)</span>
                                 <span class="text-slate-900 font-bold">
                                     IDR
@@ -333,7 +338,7 @@
                         @if($booking->return_flight_id && $booking->returnFlight)
                             <div class="flex flex-col gap-1.5 pt-3 border-t border-dashed border-slate-200">
                                 <div class="flex justify-between items-end">
-                                    <span class="text-slate-500">Tiket Pulang ({{ count($booking->passengers) }}
+                                    <span class="text-slate-500">{{ $booking->trip_type === 'multi_city' ? 'Tiket Rute 2' : 'Tiket Pulang' }} ({{ count($booking->passengers) }}
                                         Orang)</span>
                                     <span class="text-slate-900 font-bold">
                                         IDR
@@ -356,7 +361,7 @@
                                     <span class="text-slate-600 transition group-hover:text-amber-600">Bagasi 5KG</span>
                                     <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
                                         {{ count($booking->passengers) }} Orang ×
-                                        {{ $booking->trip_type == 'round_trip' ? '2 Perjalanan' : '1 Perjalanan' }}
+                                        {{ in_array($booking->trip_type, ['round_trip', 'multi_city']) ? '2 Perjalanan' : '1 Perjalanan' }}
                                     </span>
                                 </div>
                                 <span
@@ -371,7 +376,7 @@
                                         Perjalanan</span>
                                     <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
                                         {{ count($booking->passengers) }} Orang ×
-                                        {{ $booking->trip_type == 'round_trip' ? '2 Perjalanan' : '1 Perjalanan' }}
+                                        {{ in_array($booking->trip_type, ['round_trip', 'multi_city']) ? '2 Perjalanan' : '1 Perjalanan' }}
                                     </span>
                                 </div>
                                 <span

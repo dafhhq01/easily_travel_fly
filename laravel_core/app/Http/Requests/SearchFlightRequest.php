@@ -28,7 +28,7 @@ class SearchFlightRequest extends FormRequest
             'departure_date'       => ['required', 'date', 'after_or_equal:today'],
             'trip_type'            => ['required', Rule::in(['one_way', 'round_trip', 'multi_city'])],
             'return_date'          => $isReturnFlight
-                ? ['nullable', 'date']
+                ? ['nullable', 'date', 'after_or_equal:departure_date']
                 : ['nullable', 'required_if:trip_type,round_trip', 'date', 'after_or_equal:departure_date'],
             'leg2_departure_id'    => ['nullable', 'required_if:trip_type,multi_city', 'exists:airports,id'],
             'leg2_arrival_id'      => ['nullable', 'required_if:trip_type,multi_city', 'exists:airports,id', 'different:leg2_departure_id'],
@@ -50,6 +50,8 @@ class SearchFlightRequest extends FormRequest
             'leg2_arrival_id.different'      => 'Bandara tujuan leg 2 harus berbeda dari bandara keberangkatan leg 2.',
             'flight_class.in'                => 'Kelas penerbangan tidak valid.',
             'departure_date.after_or_equal'  => 'Tanggal keberangkatan tidak boleh di masa lalu.',
+            'return_date.after_or_equal'     => 'Tanggal pulang tidak boleh lebih awal dari tanggal keberangkatan.',
+            'return_date.required_if'        => 'Tanggal pulang wajib diisi untuk perjalanan pulang-pergi.',
         ];
     }
 
@@ -63,19 +65,8 @@ class SearchFlightRequest extends FormRequest
             }
         }
 
-        $isReturnFlight = $this->query('outbound_id') !== null
-            && $this->query('outbound_id') !== '';
-
-        // Anti-ketahan: jika tanggal pulang diisi dan lebih awal dari tanggal
-        // keberangkatan (bukan mode pilih pulang), samakan dengan tanggal
-        // keberangkatan agar aturan after_or_equal tidak menolaknya.
-        if (!$isReturnFlight && $this->query('return_date') && $this->query('return_date') < $this->query('departure_date')) {
-            $this->merge(['return_date' => $this->query('departure_date')]);
-        }
-
-        // Saat mode pilih pulang, sinkronkan return_date dengan departure_date.
-        if ($isReturnFlight && $this->query('departure_date')) {
-            $this->merge(['return_date' => $this->query('departure_date')]);
-        }
+        // Validasi tanggal (return_date >= departure_date) ditangani oleh aturan
+        // after_or_equal. Tidak ada lagi clamp diam-diam yang menimpa input user;
+        // tanggal pulang yang lebih awal harus menghasilkan error 422 yang jelas.
     }
 }

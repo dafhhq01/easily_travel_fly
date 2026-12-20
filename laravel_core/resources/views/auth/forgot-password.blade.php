@@ -78,7 +78,7 @@
         </div>
 
         <!-- Tombol WhatsApp -->
-        <a href="https://wa.me/628976464775?text=Halo%20Admin%20EasilyTravel,%20saya%20ingin%20reset%20password%20akun%20saya.%20Mohon%20bantuannya." 
+        <a href="https://wa.me/{{ config('services.admin_wa_number') }}?text=Halo%20Admin%20EasilyTravel,%20saya%20ingin%20reset%20password%20akun%20saya.%20Mohon%20bantuannya." 
            target="_blank"
            class="w-full bg-green-500 hover:bg-green-600 active:scale-98 text-white font-bold text-sm py-4 rounded-xl transition-all duration-300 shadow-lg shadow-green-500/20 flex items-center justify-center gap-2 cursor-pointer group">
            <i data-lucide="message-circle" class="w-5 h-5"></i>

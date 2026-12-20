@@ -173,8 +173,8 @@
                                                 {{ $flight->class }}
                                             </span>
                                             <span
-                                                class="{{ $tripType === 'round_trip' ? 'text-blue-600 bg-blue-50' : 'text-slate-500 bg-slate-100' }} font-bold px-1.5 py-0.5 rounded text-[9px] uppercase tracking-wide">
-                                                {{ $tripType === 'round_trip' ? 'Pergi Pulang' : 'One Way' }}
+                                                class="{{ $tripType === 'round_trip' ? 'text-blue-600 bg-blue-50' : ($tripType === 'multi_city' ? 'text-amber-600 bg-amber-50' : 'text-slate-500 bg-slate-100') }} font-bold px-1.5 py-0.5 rounded text-[9px] uppercase tracking-wide">
+                                                {{ $tripType === 'round_trip' ? 'Pergi Pulang' : ($tripType === 'multi_city' ? 'Multi-City' : 'One Way') }}
                                             </span>
                                         </div>
                                     </div>
@@ -221,7 +221,7 @@
                                     <div class="md:text-right">
                                         <span class="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">
                                             Harga per org
-                                            {{ (isset($isReturnFlight) && $isReturnFlight) ? '(Pulang)' : '(Pergi)' }}
+                                            {{ (isset($isReturnFlight) && $isReturnFlight) ? ($tripType === 'multi_city' ? '(Rute 2)' : '(Pulang)') : ($tripType === 'multi_city' ? '(Rute 1)' : '(Pergi)') }}
                                         </span>
                                         <span class="text-lg font-extrabold text-slate-950 font-mono tracking-tight">
                                             IDR {{ number_format($flight->price, 0, ',', '.') }}
@@ -424,7 +424,7 @@
                                                 <div class="md:text-right">
                                                     <span class="text-[9px] font-bold text-slate-400 block uppercase tracking-wider">
                                                         Mulai Dari / org
-                                                        {{ (isset($isReturnFlight) && $isReturnFlight) ? '(Pulang)' : '(Pergi)' }}
+                                                        {{ (isset($isReturnFlight) && $isReturnFlight) ? ($tripType === 'multi_city' ? '(Rute 2)' : '(Pulang)') : ($tripType === 'multi_city' ? '(Rute 1)' : '(Pergi)') }}
                                                     </span>
                                                     <span
                                                         class="text-sm md:text-base font-extrabold text-slate-950 font-mono tracking-tight">
