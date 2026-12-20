@@ -21,7 +21,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
-use Mockery;
 
 uses(Tests\TestCase::class, DatabaseMigrations::class)->in('Feature');
 

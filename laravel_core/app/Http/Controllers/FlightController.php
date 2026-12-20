@@ -135,8 +135,12 @@ class FlightController extends Controller
                     $query->where('departure_airport_id', '!=', $validated['departure_airport_id'])
                         ->orWhere('arrival_airport_id', '!=', $validated['arrival_airport_id']);
                 })
-                ->orderByRaw("ABS(julianday(departure_time) - julianday(?))", [$referenceDateTime])
-                ->take(6)->get();
+                // Semua kandidat sudah >= referenceDateTime, jadi urutan terdekat
+                // setara dengan ORDER BY departure_time. Dibatasi 6 di level DB
+                // agar tidak memuat seluruh tabel ke memori.
+                ->orderBy('departure_time')
+                ->take(6)
+                ->get();
         } else {
             $catalogTitle = 'Penerbangan Berikutnya untuk Rute & Kelas Ini';
             $catalogFlights = Flight::with(['airline', 'departureAirport', 'arrivalAirport'])
@@ -154,8 +158,10 @@ class FlightController extends Controller
                 $catalogFlights = Flight::with(['airline', 'departureAirport', 'arrivalAirport'])
                     ->active()
                     ->where('departure_time', '>=', $referenceDateTime)
-                    ->orderByRaw("ABS(julianday(departure_time) - julianday(?))", [$referenceDateTime])
-                    ->take(6)->get();
+                    // Sama seperti di atas: urutkan langsung di DB dan batasi 6 baris.
+                    ->orderBy('departure_time')
+                    ->take(6)
+                    ->get();
             }
         }
 
@@ -239,7 +245,7 @@ class FlightController extends Controller
 
     public function airlineFlightsPage(Request $request, $id)
     {
-        $airline = Airline::where('is_active', true)->findOrFail($id);
+        $airline = Airline::active()->findOrFail($id);
         $now = Carbon::now('Asia/Jakarta');
         $today = $now->copy()->startOfDay();
         $request->validate([

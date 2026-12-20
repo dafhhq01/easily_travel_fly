@@ -56,7 +56,7 @@ class OrderStatusTransitionService
         ?string $source = 'webhook'
     ): Booking {
         return DB::transaction(function () use ($booking, $to, $actor, $note, $providerEventId, $source) {
-            $booking = $booking->lockForUpdate()->first();
+            $booking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
             $booking->refresh();
 
             $from = $booking->payment_status;
@@ -108,7 +108,7 @@ class OrderStatusTransitionService
         ?string $source = 'admin'
     ): Booking {
         return DB::transaction(function () use ($booking, $to, $actor, $note, $source) {
-            $booking = $booking->lockForUpdate()->first();
+            $booking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
             $booking->refresh();
 
             $from = $booking->order_status;

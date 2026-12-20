@@ -226,7 +226,7 @@
                 <thead>
                     <tr
                         class="border-b border-slate-100 bg-slate-50 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
-                        <th class="py-4 px-6 font-bold sortable {{ $validated['sort'] ?? 'created_at' === 'booking_code' ? 'font-extrabold text-slate-900' : '' }}">Kode Booking</th>
+                        <th class="py-4 px-6 font-bold sortable {{ ($validated['sort'] ?? 'created_at') === 'booking_code' ? 'font-extrabold text-slate-900' : '' }}">Kode Booking</th>
                         <th class="py-4 px-6 font-bold">Pemesan</th>
                         <th class="py-4 px-6 font-bold">Rute & Maskapai</th>
                         <th class="py-4 px-6 font-bold sortable">Total Bayar</th>

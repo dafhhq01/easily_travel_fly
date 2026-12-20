@@ -237,11 +237,11 @@
         {{-- // --- MIDTRANS --- --}}
         <!-- Script Instan Snap Midtrans Sandbox -->
         <!--<script type="text/javascript" src="https://app.sandbox.midtrans.com/snap/snap.js"-->
-        <!--    data-client-key="{{ env('MIDTRANS_CLIENT_KEY') }}"></script>-->
+        <!--    data-client-key="{{ config('services.midtrans.client_key') }}"></script>-->
         
         <script type="text/javascript" 
-            src="{{ env('MIDTRANS_IS_PRODUCTION', false) ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}" 
-            data-client-key="{{ env('MIDTRANS_CLIENT_KEY') }}"></script>
+            src="{{ config('services.midtrans.is_production', false) ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}" 
+            data-client-key="{{ config('services.midtrans.client_key') }}"></script>
     @endif
 
     <script type="text/javascript">
@@ -348,7 +348,7 @@
         // if (waButton) {
         //     waButton.addEventListener('click', function () {
         //         // Ambil nomor WA dari env atau gunakan default jika belum diatur
-        //         const adminPhone = "{{ env('ADMIN_WA_NUMBER', '628976464775') }}";
+        //         const adminPhone = "{{ config('services.admin_wa_number', '628976464775') }}";
                 
         //         // Format tanggal keberangkatan agar rapi
         //         const deptDate = "{{ \Carbon\Carbon::parse($booking->flight->departure_time)->translatedFormat('d M Y, H:i') }}";

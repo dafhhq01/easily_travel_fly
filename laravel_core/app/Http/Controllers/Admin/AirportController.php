@@ -29,9 +29,11 @@ class AirportController extends Controller
 
         if ($request->filled('search')) {
             $s = $request->search;
-            $query->where('airport_name', 'like', '%'.$s.'%')
-                ->orWhere('iata_code', 'like', '%'.$s.'%')
-                ->orWhere('city_name', 'like', '%'.$s.'%');
+            $query->where(function ($q) use ($s) {
+                $q->where('airport_name', 'like', '%'.$s.'%')
+                    ->orWhere('iata_code', 'like', '%'.$s.'%')
+                    ->orWhere('city_name', 'like', '%'.$s.'%');
+            });
         }
 
         $airports = $query->latest()->paginate(25)->appends(request()->query());

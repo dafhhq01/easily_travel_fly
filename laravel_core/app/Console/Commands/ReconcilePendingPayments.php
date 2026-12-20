@@ -22,9 +22,9 @@ class ReconcilePendingPayments extends Command
     {
         config(['services.payment_gateway' => config('services.payment_gateway', 'midtrans')]);
 
-        Config::$serverKey = env('MIDTRANS_SERVER_KEY');
-        Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
-        Config::$isSanitized = env('MIDTRANS_IS_SANITIZED', true);
+        Config::$serverKey = config('services.midtrans.server_key');
+        Config::$isProduction = config('services.midtrans.is_production', false);
+        Config::$isSanitized = config('services.midtrans.is_sanitized', true);
 
         $providers = $this->option('provider')
             ? [trim((string) $this->option('provider'))]

@@ -734,24 +734,30 @@
 
                 preview.classList.remove("hidden");
 
-                preview.innerHTML = `
-                <div class="flex items-center gap-2 text-emerald-600">
-                    <i data-lucide="badge-check" class="w-4 h-4"></i>
+                preview.replaceChildren();
 
-                    <div>
+                const wrapper = document.createElement("div");
+                wrapper.className = "flex items-center gap-2 text-emerald-600";
 
-                        <div class="font-bold text-xs">
-                            ${file.name}
-                        </div>
+                const icon = document.createElement("i");
+                icon.setAttribute("data-lucide", "badge-check");
+                icon.className = "w-4 h-4";
 
-                        <div class="text-[11px]">
-                            ${(file.size / 1024 / 1024).toFixed(2)} MB
-                        </div>
+                const info = document.createElement("div");
 
-                    </div>
+                const fileName = document.createElement("div");
+                fileName.className = "font-bold text-xs";
+                fileName.textContent = file.name;
 
-                </div>
-            `;
+                const fileSize = document.createElement("div");
+                fileSize.className = "text-[11px]";
+                fileSize.textContent = (file.size / 1024 / 1024).toFixed(2) + " MB";
+
+                info.appendChild(fileName);
+                info.appendChild(fileSize);
+                wrapper.appendChild(icon);
+                wrapper.appendChild(info);
+                preview.appendChild(wrapper);
 
                 lucide.createIcons();
 

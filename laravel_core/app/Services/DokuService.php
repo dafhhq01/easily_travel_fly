@@ -235,9 +235,10 @@ class DokuService
     {
         $status = strtoupper(trim($transactionStatus));
         $transitionService = app(OrderStatusTransitionService::class);
+        $fromStatus = $booking->payment_status;
 
         if ($status === 'SUCCESS') {
-            $transitionService->transitionPayment(
+            $updatedBooking = $transitionService->transitionPayment(
                 $booking,
                 OrderStatusTransitionService::PAYMENT_PAID,
                 'webhook',
@@ -246,15 +247,22 @@ class DokuService
                 'webhook'
             );
 
-            $this->sendPaymentSuccessEmailQueued($booking);
+            $changedToPaid = $fromStatus !== OrderStatusTransitionService::PAYMENT_PAID
+                && $updatedBooking->payment_status === OrderStatusTransitionService::PAYMENT_PAID;
 
-            return 'paid';
+            if ($changedToPaid) {
+                $this->sendPaymentSuccessEmailQueued($updatedBooking);
+
+                return 'paid';
+            }
+
+            return 'unchanged';
         }
 
         if (in_array($status, ['FAILED', 'EXPIRED'], true)) {
             // Guard monotonik dalam transition service: paid tidak boleh diturunkan
             // oleh event gagal/kedaluwarsa yang datang terlambat.
-            $transitionService->transitionPayment(
+            $updatedBooking = $transitionService->transitionPayment(
                 $booking,
                 OrderStatusTransitionService::PAYMENT_FAILED,
                 'webhook',
@@ -263,7 +271,10 @@ class DokuService
                 'webhook'
             );
 
-            return 'failed';
+            $changedToFailed = $fromStatus !== OrderStatusTransitionService::PAYMENT_FAILED
+                && $updatedBooking->payment_status === OrderStatusTransitionService::PAYMENT_FAILED;
+
+            return $changedToFailed ? 'failed' : 'unchanged';
         }
 
         return 'pending';
@@ -341,8 +352,19 @@ class DokuService
             config('services.payment_gateway') !== 'doku'
             || $booking->payment_status !== OrderStatusTransitionService::PAYMENT_PENDING
             || $booking->order_status !== OrderStatusTransitionService::FULFILLMENT_AWAITING_TICKET
-            || !filter_var($booking->midtrans_snap_token, FILTER_VALIDATE_URL)
         ) {
+            return false;
+        }
+
+        $latestAttempt = $booking->latestPaymentAttempt('doku');
+        $hasAttemptSession = $latestAttempt !== null
+            && (
+                filter_var((string) $latestAttempt->token, FILTER_VALIDATE_URL)
+                || !empty($latestAttempt->provider_reference)
+            );
+        $hasLegacySession = filter_var($booking->midtrans_snap_token, FILTER_VALIDATE_URL);
+
+        if (!$hasAttemptSession && !$hasLegacySession) {
             return false;
         }
 

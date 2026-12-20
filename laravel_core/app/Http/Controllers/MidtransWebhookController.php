@@ -27,21 +27,36 @@ class MidtransWebhookController extends Controller
      */
     public function handleNotification(Request $request)
     {
-        Config::$serverKey = env('MIDTRANS_SERVER_KEY');
-        Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
-        Config::$isSanitized = env('MIDTRANS_IS_SANITIZED', true);
+        Config::$serverKey = config('services.midtrans.server_key');
+        Config::$isProduction = config('services.midtrans.is_production', false);
+        Config::$isSanitized = config('services.midtrans.is_sanitized', true);
 
         try {
-            $notif = new Notification();
+            $notif = app(Notification::class);
 
             $transactionStatus = strtolower((string) ($notif->transaction_status ?? ''));
             $type = $notif->payment_type ?? '';
             $orderId = $notif->order_id ?? '';
             $statusCode = $notif->status_code ?? '';
             $grossAmount = $notif->gross_amount ?? 0;
+            $signatureKey = (string) ($notif->signature_key ?? '');
 
             if (empty($orderId) || empty($transactionStatus)) {
                 return response()->json(['message' => 'Invalid notification'], 400);
+            }
+
+            // signature_key WAJIB ada dan cocok (fail-closed).
+            // Notifikasi tanpa signature valid tidak boleh diproses sama sekali.
+            $serverKey = (string) config('services.midtrans.server_key');
+            $expectedSignature = hash('sha512', $orderId . $statusCode . (string) $grossAmount . $serverKey);
+
+            if ($serverKey === '' || $signatureKey === '' || !hash_equals($expectedSignature, $signatureKey)) {
+                Log::warning('Midtrans Webhook signature tidak valid', [
+                    'order_id' => $orderId,
+                    'transaction_status' => $transactionStatus,
+                    'signature_present' => $signatureKey !== '',
+                ]);
+                return response()->json(['message' => 'Invalid signature'], 400);
             }
 
             // Kunci deduksi komposit yang stabil dari isi notifikasi Midtrans.
@@ -63,17 +78,19 @@ class MidtransWebhookController extends Controller
                 }
 
                 // Verifikasi amount/currency terhadap booking (anti amount tampering).
-                if ((int) $grossAmount > 0 && (int) $grossAmount !== (int) $booking->total_price) {
+                // Nominal wajib ada, positif, dan sama persis dengan total booking.
+                if (
+                    !is_numeric($grossAmount)
+                    || (float) $grossAmount <= 0
+                    || (int) round((float) $grossAmount) !== (int) $booking->total_price
+                ) {
                     Log::warning('Midtrans Webhook amount tidak cocok', [
                         'order_id' => $orderId,
                         'gross_amount' => $grossAmount,
                         'booking_total' => $booking->total_price,
                     ]);
-                    ProviderEvent::markProcessed('midtrans', $eventId, [
-                        'type' => $transactionStatus,
-                        'order_id' => $orderId,
-                        'error' => 'amount_mismatch',
-                    ]);
+
+                    // Event tidak valid tidak ditandai processed.
                     return response()->json(['message' => 'Amount tidak cocok'], 400);
                 }
 
@@ -91,8 +108,11 @@ class MidtransWebhookController extends Controller
 
                 [$paymentTo, $shouldEmail] = $mapped;
 
+                $previousStatus = $booking->payment_status;
+                $transitionedToPaid = false;
+
                 if ($paymentTo !== null) {
-                    $transitionService->transitionPayment(
+                    $updatedBooking = $transitionService->transitionPayment(
                         $booking,
                         $paymentTo,
                         'webhook',
@@ -100,10 +120,13 @@ class MidtransWebhookController extends Controller
                         $eventId,
                         'webhook'
                     );
+
+                    $transitionedToPaid = $previousStatus !== OrderStatusTransitionService::PAYMENT_PAID
+                        && $updatedBooking->payment_status === OrderStatusTransitionService::PAYMENT_PAID;
                 }
 
-                if ($shouldEmail && $paymentTo === OrderStatusTransitionService::PAYMENT_PAID) {
-                    $this->sendPaymentSuccessEmailQueued($booking);
+                if ($shouldEmail && $transitionedToPaid) {
+                    $this->sendPaymentSuccessEmailQueued($updatedBooking);
                 }
 
                 ProviderEvent::markProcessed('midtrans', $eventId, [
@@ -115,7 +138,7 @@ class MidtransWebhookController extends Controller
                 return response()->json(['message' => 'Webhook Midtrans berhasil diproses'], 200);
             });
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('Midtrans Webhook error', [
                 'message' => $e->getMessage(),
             ]);

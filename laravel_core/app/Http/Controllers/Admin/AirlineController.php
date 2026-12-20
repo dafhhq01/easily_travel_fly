@@ -30,8 +30,10 @@ class AirlineController extends Controller
 
         if ($request->filled('search')) {
             $s = $request->search;
-            $query->where('name', 'like', '%'.$s.'%')
-                ->orWhere('iata_code', 'like', '%'.$s.'%');
+            $query->where(function ($q) use ($s) {
+                $q->where('name', 'like', '%'.$s.'%')
+                    ->orWhere('iata_code', 'like', '%'.$s.'%');
+            });
         }
 
         $airlines = $query->latest()->paginate(25)->appends(request()->query());
@@ -81,11 +83,9 @@ class AirlineController extends Controller
             $validated['logo_path'] = $request->file('logo')->store('logos', 'public');
         }
 
-        $airline->update($request->only(['name', 'iata_code']));
+        unset($validated['logo']);
 
-        if (isset($validated['logo_path'])) {
-            $airline->update(['logo_path' => $validated['logo_path']]);
-        }
+        $airline->update($validated);
 
         return redirect()->route('admin.airlines.index', ['tab' => $airline->status])
             ->with('success', 'Maskapai berhasil diperbarui!');

@@ -7,7 +7,6 @@ use App\Http\Requests\UploadTicketRequest;
 use App\Http\Requests\UpdateOrderStatusRequest;
 use App\Models\Booking;
 use App\Models\OrderStatusLog;
-use App\Services\DokuService;
 use App\Services\OrderStatusTransitionService;
 use App\Support\SafeError;
 use Carbon\Carbon;
@@ -109,9 +108,31 @@ class DashboardController extends Controller
             });
         }
         if ($route !== null && $route !== '') {
-            $query->whereHas('flight', function ($q) use ($route) {
+            $route = trim($route);
+            $routeParts = array_values(array_filter(
+                array_map('trim', explode('-', $route)),
+                fn ($part) => $part !== ''
+            ));
+
+            $query->whereHas('flight', function ($q) use ($route, $routeParts) {
+                if (count($routeParts) === 2) {
+                    [$departurePart, $arrivalPart] = $routeParts;
+                    $q->whereHas('departureAirport', function ($a) use ($departurePart) {
+                        $a->where('iata_code', 'like', '%'.$departurePart.'%')
+                            ->orWhere('city_name', 'like', '%'.$departurePart.'%');
+                    })->whereHas('arrivalAirport', function ($a) use ($arrivalPart) {
+                        $a->where('iata_code', 'like', '%'.$arrivalPart.'%')
+                            ->orWhere('city_name', 'like', '%'.$arrivalPart.'%');
+                    });
+
+                    return;
+                }
+
                 $q->where(function ($f) use ($route) {
-                    $f->whereHas('departureAirport,arrivalAirport', function ($a) use ($route) {
+                    $f->whereHas('departureAirport', function ($a) use ($route) {
+                        $a->where('iata_code', 'like', '%'.$route.'%')
+                            ->orWhere('city_name', 'like', '%'.$route.'%');
+                    })->orWhereHas('arrivalAirport', function ($a) use ($route) {
                         $a->where('iata_code', 'like', '%'.$route.'%')
                             ->orWhere('city_name', 'like', '%'.$route.'%');
                     });
@@ -132,18 +153,25 @@ class DashboardController extends Controller
 
         $perPage = (int) ($validated['per_page'] ?? 25);
 
+        $statsBaseQuery = clone $query;
+
         $bookings = $query->paginate($perPage)
             ->appends(request()->query());
 
         // Statistik dihitung dari query dasar (tanpa pagination) agar akurat.
+        // Setiap agregat memakai clone bersih agar filter agregat sebelumnya
+        // tidak termutasi ke agregat berikutnya.
         // orderBy tidak berpengaruh pada count/sum agregat.
-        $statsQuery = clone $query;
-
-        $totalOrders = $statsQuery->count();
-        $totalRevenue = (int) $statsQuery->where('payment_status', OrderStatusTransitionService::PAYMENT_PAID)
+        $totalOrders = (clone $statsBaseQuery)->count();
+        $totalRevenue = (int) (clone $statsBaseQuery)
+            ->where('payment_status', OrderStatusTransitionService::PAYMENT_PAID)
             ->sum('total_price');
-        $pendingOrders = (int) $statsQuery->where('payment_status', OrderStatusTransitionService::PAYMENT_PENDING)->count();
-        $paidOrders = (int) $statsQuery->where('payment_status', OrderStatusTransitionService::PAYMENT_PAID)->count();
+        $pendingOrders = (int) (clone $statsBaseQuery)
+            ->where('payment_status', OrderStatusTransitionService::PAYMENT_PENDING)
+            ->count();
+        $paidOrders = (int) (clone $statsBaseQuery)
+            ->where('payment_status', OrderStatusTransitionService::PAYMENT_PAID)
+            ->count();
 
         $stats = [
             'total_orders'    => $totalOrders,
@@ -181,8 +209,6 @@ class DashboardController extends Controller
             'returnFlight.arrivalAirport',
             'passengers'
         ])->findOrFail($id);
-
-        app(DokuService::class)->syncIfPending($booking);
 
         return view('admin.order-detail', compact('booking'));
     }
