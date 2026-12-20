@@ -14,23 +14,61 @@
     <div class="relative z-10 max-w-5xl w-full mx-auto pt-20 md:pt-24 px-4 sm:px-6 lg:px-8 pb-12">
         <main class="flex flex-col gap-6 w-full">
 
+            @php
+                $paymentStatus = strtolower((string) $booking->payment_status);
+                $orderStatus = strtolower((string) $booking->order_status);
+                $isPaid = in_array($paymentStatus, ['paid', 'success', 'settlement'], true);
+                $isPayable = in_array($paymentStatus, ['pending', 'pending payment', 'unpaid'], true)
+                    && !in_array($orderStatus, ['cancelled', 'expired'], true);
+                $hasTicketFile = ($orderStatus === 'ticket_uploaded' && !empty($booking->ticket_file_path));
+            @endphp
+
             <!-- ALERT HEADER: BOOKING STATUS BAR -->
             <div
                 class="bg-white border border-slate-100 p-5 md:p-6 rounded-2xl shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div class="flex items-start gap-3.5">
-                    <div
-                        class="w-10 h-10 bg-amber-50 rounded-xl border border-amber-200/60 flex items-center justify-center text-amber-600 flex-shrink-0 mt-0.5">
-                        <i data-lucide="clock" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h1 class="text-base font-extrabold text-slate-900 tracking-tight">Amankan Tiket Anda
-                            Sekarang</h1>
-                        <p class="text-xs text-slate-400 font-medium mt-0.5">
-                            Kode Booking Anda: <span
-                                class="font-bold font-mono text-red-500 bg-red-50 border border-red-100/50 px-2 py-0.5 rounded ml-0.5 tracking-wider">{{ $booking->booking_code }}</span>.
-                            Mohon tinjau ulang manifest data penumpang.
-                        </p>
-                    </div>
+                    @if($isPaid)
+                        <div
+                            class="w-10 h-10 bg-emerald-50 rounded-xl border border-emerald-200/60 flex items-center justify-center text-emerald-600 flex-shrink-0 mt-0.5">
+                            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-base font-extrabold text-slate-900 tracking-tight">
+                                {{ $hasTicketFile ? 'E-Tiket Anda Sudah Terbit' : 'Pembayaran Berhasil Diterima' }}
+                            </h1>
+                            <p class="text-xs text-slate-400 font-medium mt-0.5">
+                                Kode Booking Anda: <span
+                                    class="font-bold font-mono text-red-500 bg-red-50 border border-red-100/50 px-2 py-0.5 rounded ml-0.5 tracking-wider">{{ $booking->booking_code }}</span>.
+                                {{ $hasTicketFile ? 'Silakan buka halaman detail pesanan di dashboard untuk mengunduh e-tiket Anda.' : 'Admin sedang memproses penerbitan e-tiket Anda.' }}
+                            </p>
+                        </div>
+                    @elseif($isPayable)
+                        <div
+                            class="w-10 h-10 bg-amber-50 rounded-xl border border-amber-200/60 flex items-center justify-center text-amber-600 flex-shrink-0 mt-0.5">
+                            <i data-lucide="clock" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-base font-extrabold text-slate-900 tracking-tight">Amankan Tiket Anda Sekarang</h1>
+                            <p class="text-xs text-slate-400 font-medium mt-0.5">
+                                Kode Booking Anda: <span
+                                    class="font-bold font-mono text-red-500 bg-red-50 border border-red-100/50 px-2 py-0.5 rounded ml-0.5 tracking-wider">{{ $booking->booking_code }}</span>.
+                                Mohon tinjau ulang manifest data penumpang.
+                            </p>
+                        </div>
+                    @else
+                        <div
+                            class="w-10 h-10 bg-slate-100 rounded-xl border border-slate-200 flex items-center justify-center text-slate-500 flex-shrink-0 mt-0.5">
+                            <i data-lucide="x-circle" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-base font-extrabold text-slate-900 tracking-tight">Pembayaran Tidak Aktif</h1>
+                            <p class="text-xs text-slate-400 font-medium mt-0.5">
+                                Kode Booking Anda: <span
+                                    class="font-bold font-mono text-red-500 bg-red-50 border border-red-100/50 px-2 py-0.5 rounded ml-0.5 tracking-wider">{{ $booking->booking_code }}</span>.
+                                Transaksi ini sudah tidak dapat dibayar ulang.
+                            </p>
+                        </div>
+                    @endif
                 </div>
                 <x-status-badge :status="$booking->payment_status" size="md"
                     class="uppercase tracking-wider text-center whitespace-nowrap self-start md:self-auto" />
@@ -172,11 +210,10 @@
                                                 class="font-bold text-slate-900 text-sm tracking-tight">{{ $passenger->full_name }}</span>
                                         </div>
                                         <div>
-                                            <span
-                                                class="text-[10px] font-bold text-slate-400 block uppercase tracking-wider mb-0.5">Nomor
-                                                Identitas ({{ strtoupper($passenger->id_type) }})</span>
-                                            <span
-                                                class="font-bold font-mono tracking-wider text-slate-900">{{ $passenger->ktp_number }}</span>
+                                            <span class="text-[10px] font-bold text-slate-400 block uppercase tracking-wider mb-0.5">
+                                                Nomor Identitas{{ $passenger->id_type ? ' (' . strtoupper($passenger->id_type) . ')' : '' }}
+                                            </span>
+                                            <span class="font-bold font-mono tracking-wider text-slate-900">{{ $passenger->ktp_number }}</span>
                                         </div>
                                         <div>
                                             <span
@@ -214,24 +251,44 @@
                         </div>
 
                         <div class="w-full">
-                            
-                            <button type="button" id="pay-button"
-                                class="w-full bg-slate-950 hover:bg-red-500 text-white font-bold text-xs py-4 rounded-xl transition-all duration-200 active:scale-95 shadow-sm flex items-center justify-center gap-2 cursor-pointer group">
-                                <i data-lucide="credit-card" class="w-4 h-4"></i>
-                                @if(config('services.payment_gateway') === 'doku')
-                                    <span>Bayar via DOKU Sekarang</span>
-                                @else
-                                    <span>Bayar via Midtrans Sekarang</span>
-                                @endif
-                            </button>
-                           
+                            @if($isPayable)
+                                <button type="button" id="pay-button"
+                                    class="w-full bg-slate-950 hover:bg-red-500 text-white font-bold text-xs py-4 rounded-xl transition-all duration-200 active:scale-95 shadow-sm flex items-center justify-center gap-2 cursor-pointer group">
+                                    <i data-lucide="credit-card" class="w-4 h-4"></i>
+                                    @if(config('services.payment_gateway') === 'doku')
+                                        <span>Bayar via DOKU Sekarang</span>
+                                    @else
+                                        <span>Bayar via Midtrans Sekarang</span>
+                                    @endif
+                                </button>
+                            @elseif($isPaid)
+                                <div class="flex flex-col gap-2.5">
+                                    <div
+                                        class="w-full bg-emerald-50 border border-emerald-200/70 text-emerald-700 font-bold text-xs py-3.5 px-3 rounded-xl text-center flex items-center justify-center gap-1.5">
+                                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                        <span>{{ $hasTicketFile ? 'Lunas — E-Tiket Siap' : 'Lunas — Menunggu E-Tiket' }}</span>
+                                    </div>
+                                    <a href="{{ route('dashboard') }}"
+                                        class="w-full bg-slate-950 hover:bg-red-500 text-white font-bold text-xs py-3.5 rounded-xl transition-all duration-200 active:scale-95 shadow-sm flex items-center justify-center gap-2">
+                                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                                        <span>{{ $hasTicketFile ? 'Unduh E-Tiket di Dashboard' : 'Lihat Pesanan di Dashboard' }}</span>
+                                    </a>
+                                </div>
+                            @else
+                                <a href="{{ route('dashboard') }}"
+                                    class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-3.5 rounded-xl transition flex items-center justify-center gap-2">
+                                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                                    <span>Kembali ke Dashboard</span>
+                                </a>
+                            @endif
 
                             {{-- <button type="button" id="wa-pay-button"
                                 class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-4 rounded-xl transition-all duration-200 active:scale-95 shadow-sm flex items-center justify-center gap-2 cursor-pointer group">
                                 <i data-lucide="message-square" class="w-4 h-4"></i>
                                 <span>Konfirmasi & Bayar via WhatsApp</span>
                             </button> --}}
-                        </div>
+
+                        </div>   
 
                         <p class="text-[10px] text-center text-slate-400 font-medium leading-relaxed mt-4 px-1">
                             Sistem tiket Easily Travel Fly menjamin enkripsi data end-to-end aman. Tiket otomatis
@@ -260,8 +317,9 @@
                     <h3 class="text-sm font-extrabold text-slate-900 tracking-tight">Transaksi Belum Selesai</h3>
                     <p class="text-xs text-slate-500 leading-relaxed">
                         Anda menutup halaman pembayaran sebelum menyelesaikan transaksi. Jangan khawatir, pesanan Anda
-                        tetap tersimpan dan tiket Anda dapat dibayar kapan saja melalui menu <span
-                            class="font-bold"> Dashboard.</span>
+                        tetap tersimpan dan dapat dibayar melalui menu <span
+                            class="font-bold text-slate-700">Dashboard</span> sebelum batas waktu <span
+                            class="font-bold text-slate-700">30 menit</span> berakhir.
                     </p>
                 </div>
             </div>
@@ -280,17 +338,13 @@
     </div>
 
     @if(config('services.payment_gateway') === 'doku')
-        {{-- // --- DOKU CHECKOUT --- --}}
+        {{-- DOKU Checkout --}}
         <script type="text/javascript"
             src="{{ config('services.doku.env') === 'production' ? 'https://jokul.doku.com/jokul-checkout-js/v1/jokul-checkout-1.0.0.js' : 'https://sandbox.doku.com/jokul-checkout-js/v1/jokul-checkout-1.0.0.js' }}"></script>
     @else
-        {{-- // --- MIDTRANS --- --}}
-        <!-- Script Instan Snap Midtrans Sandbox -->
-        <!--<script type="text/javascript" src="https://app.sandbox.midtrans.com/snap/snap.js"-->
-        <!--    data-client-key="{{ config('services.midtrans.client_key') }}"></script>-->
-        
-        <script type="text/javascript" 
-            src="{{ config('services.midtrans.is_production', false) ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}" 
+        {{-- Midtrans Snap --}}
+        <script type="text/javascript"
+            src="{{ config('services.midtrans.is_production', false) ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}"
             data-client-key="{{ config('services.midtrans.client_key') }}"></script>
     @endif
 
@@ -313,81 +367,88 @@
             // --- DOKU CHECKOUT ---
             const payButton = document.getElementById('pay-button');
 
-            payButton.addEventListener('click', function () {
-                payButton.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Memuat Pembayaran...`;
-                lucide.createIcons();
-                payButton.disabled = true;
+            if (payButton) {
+                payButton.addEventListener('click', function () {
+                    payButton.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Memuat Pembayaran...`;
+                    lucide.createIcons();
+                    payButton.disabled = true;
 
-                fetch("{{ route('checkout.payment.token', $booking->id) }}")
-                    .then(response => response.json())
-                    .then(data => {
-                        payButton.innerHTML = `<i data-lucide="credit-card" class="w-4 h-4"></i> <span>Bayar via DOKU Sekarang</span>`;
-                        lucide.createIcons();
-                        payButton.disabled = false;
+                    fetch("{{ route('checkout.payment.token', $booking->id) }}")
+                        .then(response => response.json())
+                        .then(data => {
+                            payButton.innerHTML = `<i data-lucide="credit-card" class="w-4 h-4"></i> <span>Bayar via DOKU Sekarang</span>`;
+                            lucide.createIcons();
+                            payButton.disabled = false;
 
-                        if (data.payment_url) {
-                            if (typeof loadJokulCheckout === 'function') {
-                                loadJokulCheckout(data.payment_url);
+                            if (data.payment_url) {
+                                if (typeof loadJokulCheckout === 'function') {
+                                    loadJokulCheckout(data.payment_url);
+                                } else {
+                                    window.location.href = data.payment_url;
+                                }
                             } else {
-                                window.location.href = data.payment_url;
+                                alert('Gagal mengambil URL pembayaran: ' + (data.error || 'Terjadi kesalahan.'));
                             }
-                        } else {
-                            alert('Gagal mengambil URL pembayaran: ' + (data.error || 'Terjadi kesalahan.'));
-                        }
-                    })
-                    .catch(error => {
-                        alert('Terjadi kesalahan koneksi sistem.');
-                        payButton.innerHTML = `<i data-lucide="credit-card" class="w-4 h-4"></i> <span>Bayar via DOKU Sekarang</span>`;
-                        lucide.createIcons();
-                        payButton.disabled = false;
-                    });
-            });
+                        })
+                        .catch(error => {
+                            alert('Terjadi kesalahan koneksi sistem.');
+                            payButton.innerHTML = `<i data-lucide="credit-card" class="w-4 h-4"></i> <span>Bayar via DOKU Sekarang</span>`;
+                            lucide.createIcons();
+                            payButton.disabled = false;
+                        });
+                });
+            }
         @else
             // --- MIDTRANS ---
             const payButton = document.getElementById('pay-button');
 
-            payButton.addEventListener('click', function () {
-                payButton.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Memuat Pembayaran...`;
-                lucide.createIcons();
-                payButton.disabled = true;
+            if (payButton) {
+                payButton.addEventListener('click', function () {
+                    payButton.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Memuat Pembayaran...`;
+                    lucide.createIcons();
+                    payButton.disabled = true;
 
-                fetch("{{ route('checkout.payment.token', $booking->id) }}")
-                    .then(response => response.json())
-                    .then(data => {
-                        // Reset Button State
-                        payButton.innerHTML = `<i data-lucide="credit-card" class="w-4 h-4"></i> <span>Bayar via Midtrans Sekarang</span>`;
-                        lucide.createIcons();
-                        payButton.disabled = false;
+                    fetch("{{ route('checkout.payment.token', $booking->id) }}")
+                        .then(response => response.json())
+                        .then(data => {
+                            // Reset Button State
+                            payButton.innerHTML = `<i data-lucide="credit-card" class="w-4 h-4"></i> <span>Bayar via Midtrans Sekarang</span>`;
+                            lucide.createIcons();
+                            payButton.disabled = false;
 
-                        if (data.token) {
-                            window.snap.pay(data.token, {
-                                onSuccess: function (result) {
-                                    alert("Pembayaran sukses! Tiket Anda segera diproses.");
-                                    window.location.href = "{{ route('dashboard') }}";
-                                },
-                                onPending: function (result) {
-                                    alert("Menunggu pembayaran Anda.");
-                                    window.location.href = "{{ route('dashboard') }}";
-                                },
-                                onError: function (result) {
-                                    alert("Pembayaran gagal, mohon coba kembali.");
-                                },
-                                onClose: function () {
-                                    // Panggil fungsi pemicu custom modal pop-up buatan kita
-                                    openCancelModal();
+                            if (data.token) {
+                                if (typeof window.snap === 'undefined') {
+                                    alert('Layanan pembayaran Midtrans gagal dimuat. Mohon muat ulang halaman atau nonaktifkan pemblokir script.');
+                                    return;
                                 }
-                            });
-                        } else {
-                            alert('Gagal mengambil token pembayaran: ' + data.error);
-                        }
-                    })
-                    .catch(error => {
-                        alert('Terjadi kesalahan koneksi sistem.');
-                        payButton.innerHTML = `<i data-lucide="credit-card" class="w-4 h-4"></i> <span>Bayar via Midtrans Sekarang</span>`;
-                        lucide.createIcons();
-                        payButton.disabled = false;
-                    });
-            });
+                                window.snap.pay(data.token, {
+                                    onSuccess: function (result) {
+                                        alert("Pembayaran sukses! Tiket Anda segera diproses.");
+                                        window.location.href = "{{ route('dashboard') }}";
+                                    },
+                                    onPending: function (result) {
+                                        alert("Menunggu pembayaran Anda.");
+                                        window.location.href = "{{ route('dashboard') }}";
+                                    },
+                                    onError: function (result) {
+                                        alert("Pembayaran gagal, mohon coba kembali.");
+                                    },
+                                    onClose: function () {
+                                        openCancelModal();
+                                    }
+                                });
+                            } else {
+                                alert('Gagal mengambil token pembayaran: ' + (data.error || data.message || 'Terjadi kesalahan.'));
+                            }
+                        })
+                        .catch(error => {
+                            alert('Terjadi kesalahan koneksi sistem.');
+                            payButton.innerHTML = `<i data-lucide="credit-card" class="w-4 h-4"></i> <span>Bayar via Midtrans Sekarang</span>`;
+                            lucide.createIcons();
+                            payButton.disabled = false;
+                        });
+                });
+            }
         @endif
 
 

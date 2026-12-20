@@ -228,14 +228,47 @@ class DashboardController extends Controller
 
         $booking = Booking::findOrFail($id);
         $oldStatus = $booking->order_status;
+        $targetStatus = $validated['order_status'];
 
-        $booking = $transitionService->transitionFulfillment(
-            $booking,
-            $validated['order_status'],
-            (string) auth()->id(),
-            $validated['admin_notes'] ?? "Status fulfillment diubah oleh admin dari {$oldStatus}.",
-            'admin'
-        );
+        $hasNotesInput = array_key_exists('admin_notes', $validated);
+        $newNotes = $hasNotesInput ? $validated['admin_notes'] : $booking->admin_notes;
+        $notesChanged = $hasNotesInput && ($newNotes !== $booking->admin_notes);
+
+        $statusChanged = false;
+        $statusRejected = false;
+
+        if ($targetStatus !== $oldStatus) {
+            $booking = $transitionService->transitionFulfillment(
+                $booking,
+                $targetStatus,
+                (string) auth()->id(),
+                $newNotes ?: "Status fulfillment diubah oleh admin dari {$oldStatus}.",
+                'admin'
+            );
+
+            $statusChanged = ($booking->order_status === $targetStatus);
+            $statusRejected = !$statusChanged;
+        }
+
+        if ($notesChanged) {
+            $booking->update(['admin_notes' => $newNotes]);
+        }
+
+        if ($statusRejected) {
+            $message = $notesChanged
+                ? "Catatan admin disimpan, tetapi perubahan status dari {$oldStatus} ke {$targetStatus} tidak diizinkan."
+                : "Perubahan status dari {$oldStatus} ke {$targetStatus} tidak diizinkan.";
+
+            return back()->withErrors(['order_status' => $message]);
+        }
+
+        if ($statusChanged && $notesChanged) {
+            return back()->with('success', 'Status pemenuhan tiket dan catatan admin berhasil diperbarui!');
+        }
+
+        if ($notesChanged) {
+            return back()->with('success', 'Catatan admin berhasil disimpan!');
+        }
 
         return back()->with('success', 'Status pemenuhan tiket berhasil diperbarui!');
     }

@@ -203,12 +203,25 @@ class BookingController extends Controller
         $gateway = config('services.payment_gateway', 'midtrans');
 
         if ($gateway === 'doku') {
-            // --- DOKU CHECKOUT ---
             app(DokuService::class)->syncIfPending($booking);
-            if ($booking->payment_status === OrderStatusTransitionService::PAYMENT_PAID) {
-                return SafeError::api('Pesanan ini sudah lunas.', 409, $correlationId);
-            }
+            $booking->refresh();
+        }
 
+        // Guard status pembayaran untuk SEMUA gateway (DOKU & Midtrans),
+        // termasuk sebelum mengembalikan token/URL yang sudah tersimpan.
+        $paymentStatus = strtolower((string) $booking->payment_status);
+        if ($paymentStatus === strtolower(OrderStatusTransitionService::PAYMENT_PAID)) {
+            return SafeError::api('Pesanan ini sudah lunas.', 409, $correlationId);
+        }
+
+        $isPayable = in_array($paymentStatus, ['pending', 'pending payment', 'unpaid'], true)
+            && !in_array(strtolower((string) $booking->order_status), ['cancelled', 'expired'], true);
+        if (!$isPayable) {
+            return SafeError::api('Pesanan ini tidak lagi aktif untuk pembayaran.', 409, $correlationId);
+        }
+
+        if ($gateway === 'doku') {
+            // --- DOKU CHECKOUT ---
             // Baca payment URL terbaru dari payment_attempts (provider doku).
             $attempt = $booking->latestPaymentAttempt('doku');
             if ($attempt && $attempt->token && filter_var($attempt->token, FILTER_VALIDATE_URL)) {
@@ -230,7 +243,7 @@ class BookingController extends Controller
             try {
                 $paymentUrl = app(DokuService::class)->createPayment($booking);
 
-                $this->recordPaymentAttempt($booking, 'doku', $booking->booking_code, $paymentUrl, $booking->total_price);
+                $this->recordPaymentAttempt($booking, 'doku', $booking->booking_code, $paymentUrl, (int) $booking->total_price);
 
                 return response()->json([
                     'payment_url' => $paymentUrl,
@@ -267,31 +280,53 @@ class BookingController extends Controller
         }
 
         Config::$serverKey = config('services.midtrans.server_key');
-        Config::$isProduction = config('services.midtrans.is_production', false);
-        Config::$isSanitized = config('services.midtrans.is_sanitized', true);
-        Config::$is3ds = config('services.midtrans.is_3ds', true);
+        Config::$isProduction = (bool) config('services.midtrans.is_production', false);
+        Config::$isSanitized = (bool) config('services.midtrans.is_sanitized', true);
+        Config::$is3ds = (bool) config('services.midtrans.is_3ds', true);
+
+        // Normalisasi nama (maks. 30 char untuk BCA VA) & nomor HP (awalan +62/0, maks. 30 char untuk BNI VA).
+        $rawName = trim((string) preg_replace('/\s+/', ' ', (string) ($booking->contact_name ?: ($booking->user?->name ?? 'Pelanggan'))));
+        $customerName = mb_substr($rawName !== '' ? $rawName : 'Pelanggan', 0, 30);
+
+        $rawPhone = trim((string) $booking->contact_phone);
+        $hasPlus = str_starts_with($rawPhone, '+');
+        $digits = (string) preg_replace('/\D+/', '', $rawPhone);
+        if ($digits === '') {
+            $customerPhone = '';
+        } elseif (str_starts_with($digits, '62')) {
+            $customerPhone = '+' . $digits;
+        } elseif ($hasPlus) {
+            $customerPhone = '+' . $digits;
+        } elseif (str_starts_with($digits, '0')) {
+            $customerPhone = $digits;
+        } else {
+            $customerPhone = '0' . $digits;
+        }
+        $customerPhone = mb_substr($customerPhone, 0, 30);
+
+        $customerEmail = trim((string) ($booking->contact_email ?: ($booking->user?->email ?? '')));
 
         $params = [
             'transaction_details' => [
                 'order_id' => $booking->booking_code,
                 'gross_amount' => (int) $booking->total_price,
             ],
-            'customer_details' => [
-                'first_name' => 'EASILY TRAVEL FLY',
-                'email'      => $booking->user->email,
-                'phone'      => $booking->contact_phone,
-            ],
+            'customer_details' => array_filter([
+                'first_name' => $customerName,
+                'email'      => $customerEmail,
+                'phone'      => $customerPhone,
+            ], fn ($value) => $value !== ''),
             'expiry' => [
                 'start_time' => date("Y-m-d H:i:s O"),
                 'unit' => 'minutes',
-                'duration' => 30
-            ]
+                'duration' => 30,
+            ],
         ];
 
         try {
             $snapToken = Snap::getSnapToken($params);
 
-            $this->recordPaymentAttempt($booking, 'midtrans', $booking->booking_code, $snapToken, $booking->total_price);
+            $this->recordPaymentAttempt($booking, 'midtrans', $booking->booking_code, $snapToken, (int) $booking->total_price);
 
             return response()->json([
                 'token' => $snapToken,

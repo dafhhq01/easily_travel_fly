@@ -207,7 +207,7 @@ class BookingService
             'booking_id'    => $booking->id,
             'seats_held'    => $seatsHeld,
             'status'        => SeatHold::STATUS_HELD,
-            'expires_at'    => now()->addMinutes(config('booking.seat_hold_minutes', 15)),
+            'expires_at'    => now()->addMinutes(config('booking.seat_hold_minutes', 30)),
         ]);
     }
 

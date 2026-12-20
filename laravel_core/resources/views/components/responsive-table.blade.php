@@ -3,8 +3,8 @@
     'class' => null,
 ])
 
-<div {{ $attributes->merge(['class' => 'overflow-x-auto rounded-xl border border-slate-200 ' . $class]) }}>
-    <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+<div {{ $attributes->merge(['class' => trim('overflow-x-auto w-full ' . ($class ?? ''))]) }}>
+    <table class="w-full text-left text-xs border-collapse">
         @if ($caption)
             <caption class="sr-only">{{ $caption }}</caption>
         @endif

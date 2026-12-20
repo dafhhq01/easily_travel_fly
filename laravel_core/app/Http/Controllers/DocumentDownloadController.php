@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Unduhan terproteksi untuk dokumen identitas penumpang (KTP/Paspor)
+ * Unduhan dan pratinjau terproteksi untuk dokumen identitas penumpang (KTP/Paspor)
  * dan e-tiket. File disimpan pada disk `private` di luar web root, sehingga
  * tidak dapat diakses langsung melalui URL publik. Setiap request memverifikasi
  * hak akses melalui Policy: role admin atau kepemilikan user_id booking.
@@ -18,7 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
 class DocumentDownloadController extends Controller
 {
     /**
-     * Unduh dokumen identitas atau e-tiket.
+     * Unduh atau tampilkan inline dokumen identitas / e-tiket.
+     * Tambahkan query `?inline=1` untuk pratinjau langsung di tab browser.
      *
      * @param  string  $type  'ktp' | 'passport' | 'eticket'
      * @param  int  $id  ID penumpang (ktp/passport) atau ID booking (eticket)
@@ -38,11 +39,30 @@ class DocumentDownloadController extends Controller
             default => abort(403, 'Jenis dokumen tidak valid.'),
         };
 
-        if (blank($path) || !Storage::disk('private')->exists($path)) {
+        $disk = Storage::disk('private');
+
+        if (blank($path) || !$disk->exists($path)) {
             abort(404, 'Dokumen tidak ditemukan.');
         }
 
-        return Storage::disk('private')->download($path);
+        if ($request->boolean('inline')) {
+            $mimeType = $disk->mimeType($path) ?: 'application/octet-stream';
+            $inlineSafeMimes = [
+                'application/pdf',
+                'image/jpeg',
+                'image/png',
+                'image/webp',
+            ];
+
+            if (in_array($mimeType, $inlineSafeMimes, true)) {
+                return $disk->response($path, basename($path), [
+                    'Content-Type' => $mimeType,
+                    'X-Content-Type-Options' => 'nosniff',
+                ], 'inline');
+            }
+        }
+
+        return $disk->download($path);
     }
 
     protected function identityDocumentPath($user, int $passengerId, string $type): ?string
